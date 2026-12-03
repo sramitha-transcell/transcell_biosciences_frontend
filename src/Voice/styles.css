@@ -1,0 +1,23 @@
+.agent-visualizer {
+  width: 100%;
+  min-height: 100px;
+  transition: opacity 0.3s ease;
+}
+
+/* LiveKit bar visualizer colors */
+.agent-visualizer [data-lk-active] {
+  background-color: #5282ed !important;
+}
+
+.agent-visualizer [data-lk-inactive] {
+  background-color: #B6DBF9 !important;
+}
+
+/* Target element that has both lk-audio-bar AND false classes */
+.lk-audio-bar.false {
+  background-color: #BDDDF9 !important;
+}
+
+.lk-audio-bar.lk-highlighted {
+  background-color: #72b8f2 !important;
+}
