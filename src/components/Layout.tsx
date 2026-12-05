@@ -33,13 +33,13 @@ export default function Layout() {
       <div className="flex min-h-screen w-full bg-background">
         <AppSidebar />
 
-        <div className="flex-1 flex flex-col min-w-0">
+        <div className="flex-1 flex flex-col min-w-0 min-h-0">
           {/* Top Bar */}
-          <header className="h-16 border-b bg-background flex items-center justify-between px-4 shrink-0 z-10">
+          <header className="sticky top-0 z-40 h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 flex items-center justify-between px-4 shrink-0">
             <div className="flex items-center gap-2">
               <SidebarTrigger />
               <img
-                src="./transcellLogo.png"
+                src="/transcellLogo.png"
                 alt="Transcell Biosciences"
                 className="h-10 w-auto mx-auto object-contain"
               />

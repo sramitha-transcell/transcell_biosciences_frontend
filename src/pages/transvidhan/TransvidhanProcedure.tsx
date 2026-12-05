@@ -313,7 +313,7 @@ export default function TransvidhanProcedure() {
                                 View
                               </Button>
                             </Link>
-                            <Link to={`/transvidhan/patient-enrollment/${case_.id}`} className="flex-1">
+                            <Link to={`/transvidhan/procedure/edit/${case_.id}`} className="flex-1">
                               <Button variant="outline" size="sm" className="h-9 gap-2 w-full text-xs font-medium">
                                 <Edit className="h-4 w-4" />
                                 Edit
@@ -382,7 +382,7 @@ export default function TransvidhanProcedure() {
                                     <span className="hidden lg:inline">View</span>
                                   </Button>
                                 </Link>
-                                <Link to={`/transvidhan/patient-enrollment/${case_.id}`}>
+                                <Link to={`/transvidhan/procedure/edit/${case_.id}`}>
                                   <Button variant="outline" size="sm" className="h-7 lg:h-8 text-xs gap-1.5">
                                     <Edit className="h-3.5 w-3.5" />
                                     <span className="hidden lg:inline">Edit</span>

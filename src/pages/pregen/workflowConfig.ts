@@ -96,9 +96,13 @@ export const getStagePath = (
   stage: string,
   clientId?: number | string | null
 ) => {
+  const normalized = stage === "report-generated" ? "report" : stage;
+  if (clientId) {
+    const slug = normalized === "enrollment" ? "client-details" : normalized;
+    return `/pregen/workflow/${clientId}/${slug}`;
+  }
   const meta = getStageMeta(stage);
-  const suffix = clientId ? `?id=${clientId}` : "";
-  return `${meta.path}${suffix}`;
+  return meta.path;
 };
 
 export const getNextStage = (stage?: string | null) =>

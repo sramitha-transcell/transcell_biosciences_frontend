@@ -66,7 +66,6 @@ export default function TransvidhanEnrollments() {
   );
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("patient-enrollment");
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
@@ -77,8 +76,8 @@ export default function TransvidhanEnrollments() {
     const params: any = {
       page_no: currentPage,
       per_page: perPage,
+      status: "patient-enrollment",
       ...(searchQuery && { search: searchQuery }),
-      ...(statusFilter && statusFilter !== "all" && { status: statusFilter }),
       ...(dateRange?.from &&
         dateRange?.to && {
         from_date: format(dateRange.from, "yyyy-MM-dd"),
@@ -87,7 +86,7 @@ export default function TransvidhanEnrollments() {
     };
 
     dispatch(listEnrollmentCases(params));
-  }, [dispatch, currentPage, perPage, searchQuery, dateRange, statusFilter]);
+  }, [dispatch, currentPage, perPage, searchQuery, dateRange]);
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -126,18 +125,6 @@ export default function TransvidhanEnrollments() {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-              <div className="relative w-full sm:w-[180px]">
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="h-9 sm:h-10">
-                    <SelectValue placeholder="Select Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="patient-enrollment">Patient Enrollment</SelectItem>
-                    <SelectItem value="all">All</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
               <div className="relative w-full sm:w-[250px]">
                 <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                   <PopoverTrigger asChild>

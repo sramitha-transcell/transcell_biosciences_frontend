@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, FileText, Save, Loader2, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,6 +18,7 @@ import { SignaturePad } from "@/components/SignaturePad"; // Using the imported 
 import { toast } from "sonner";
 import type { PregenClient } from "@/services/types";
 import { getStagePath, getNextCompletedStage } from "./workflowConfig";
+import { PregenWorkflowTabs } from "./PregenWorkflowTabs";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
 import {
@@ -44,8 +45,11 @@ type FormErrors = {
 export default function DetailedMedicalHistory() {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
+  const { id: routeId } = useParams<{ id?: string }>();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
-  const clientId = searchParams.get("id") || "";
+  const isWorkflowChild = location.pathname.startsWith("/pregen/workflow/");
+  const clientId = routeId || searchParams.get("id") || "";
   const { selected, selectedId, detailsLoading, error } = useSelector(
     (state: RootState) => state.pregen
   );
@@ -71,14 +75,13 @@ export default function DetailedMedicalHistory() {
   const [errors, setErrors] = useState<FormErrors>({});
   useEffect(() => {
     if (clientId) {
-      dispatch(getPregenClient(clientId));
+      if (!isWorkflowChild || !client) {
+        dispatch(getPregenClient(clientId));
+      }
     } else {
       dispatch(clearSelectedPregenClient());
     }
-    return () => {
-      dispatch(clearSelectedPregenClient());
-    };
-  }, [dispatch, clientId]);
+  }, [dispatch, clientId, isWorkflowChild, client]);
 
   // Get user role from localStorage
   const userRole = useMemo(() => {
@@ -338,59 +341,65 @@ export default function DetailedMedicalHistory() {
   const signatureSrc = signaturePreview || storedSignatureUrl || "";
 
   return (
-    <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
-      {/* Breadcrumb */}
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="text-xs sm:text-sm">Detailed Medical History</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+    <div className={isWorkflowChild ? "space-y-4 sm:space-y-6" : "min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in"}>
+      {!isWorkflowChild && (
+        <>
+          {/* Breadcrumb */}
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink asChild>
+                  <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage className="text-xs sm:text-sm">Detailed Medical History</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
 
-      {/* Header */}
-      <div className="flex items-start sm:items-center gap-3 sm:gap-4">
-        <Link to={getStagePath("health-check", clientId)}>
-          <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
-            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
-          </Button>
-        </Link>
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
-              Detailed Medical History
-            </h1>
-            {isViewOnly && (
-              <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-0.5 sm:py-1 bg-muted rounded-md w-fit">
-                <Eye className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
-                <span className="text-xs sm:text-sm text-muted-foreground font-medium">View Only</span>
-              </div>
-            )}
-          </div>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
-            Genetic Counseling Workflow - Step 3 of 5
-          </p>
-        </div>
-        {(() => {
-          if((isAdmin) && client?.status === "Medical History Captured"){
-            return null;
-          }
-          const nextStage = getNextCompletedStage("detailed-medical-history", client?.enrollment_step);
-          return nextStage ? (
-            <Link to={getStagePath(nextStage, clientId)}>
+          {/* Header */}
+          <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+            <Link to={getStagePath("health-check", clientId)}>
               <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
-                <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
+                <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
             </Link>
-          ) : null;
-        })()}
-      </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
+                <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
+                  Detailed Medical History
+                </h1>
+                {isViewOnly && (
+                  <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-0.5 sm:py-1 bg-muted rounded-md w-fit">
+                    <Eye className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
+                    <span className="text-xs sm:text-sm text-muted-foreground font-medium">View Only</span>
+                  </div>
+                )}
+              </div>
+              <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+                Genetic Counseling Workflow - Step 3 of 5
+              </p>
+            </div>
+            {(() => {
+              if((isAdmin) && client?.status === "Medical History Captured"){
+                return null;
+              }
+              const nextStage = getNextCompletedStage("detailed-medical-history", client?.enrollment_step);
+              return nextStage ? (
+                <Link to={getStagePath(nextStage, clientId)}>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+                    <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </Button>
+                </Link>
+              ) : null;
+            })()}
+          </div>
+
+          <PregenWorkflowTabs activeStage="detailed-medical-history" clientId={clientId} client={client} />
+        </>
+      )}
 
       {/* Form */}
       <Card className="mx-auto">

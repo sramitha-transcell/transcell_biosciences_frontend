@@ -1,4 +1,4 @@
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { 
   ArrowLeft, User, Users, Building2, List, FileText, Phone, Mail, MapPin, 
   Calendar, HeartPulse, Stethoscope, ClipboardList, ClipboardCheck, 
@@ -8,14 +8,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 import InformedConsentForm from "@/components/InformedConsentForm";
 import { AddressDisplay } from "@/components/AddressDisplay";
 import { useEffect, useState, useMemo } from "react";
@@ -27,6 +19,7 @@ import { getProcedureCase, updateProcedureCase } from "@/redux/Action/action";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { SideTabsLayout } from "@/components/SideTabsLayout";
 
 export default function PatientView() {
   const { id } = useParams();
@@ -39,6 +32,17 @@ export default function PatientView() {
   const [isPackageDialogOpen, setIsPackageDialogOpen] = useState(false);
   const [selectedPackageId, setSelectedPackageId] = useState<number | null>(null);
   const [isSavingPackage, setIsSavingPackage] = useState(false);
+  const [activeTab, setActiveTab] = useState("procedure");
+
+  const sectionTabs = [
+    { id: "procedure", label: "Procedure Details", icon: User },
+    { id: "hospital", label: "Hospital & Doctor", icon: Building2 },
+    { id: "attendant", label: "Attendant Details", icon: UserCheck },
+    { id: "medical", label: "Medical Information", icon: Activity },
+    { id: "donor", label: "Donor Details", icon: BadgeCheck },
+    { id: "part-b", label: "Part B - Additional", icon: ClipboardEdit },
+    { id: "consent", label: "Consent Form", icon: FileSignature },
+  ];
 
   const reduxUser = useSelector((state: RootState) => (state as any).auth?.user);
 
@@ -198,19 +202,6 @@ export default function PatientView() {
 
   return (
     <div className="min-h-screen p-3 sm:p-4 lg:p-8 flex flex-col gap-4 sm:gap-6 bg-slate-50/50">
-      {/* Breadcrumb */}
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild><Link to="/transvidhan/procedure" className="text-xs sm:text-sm">Procedure</Link></BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="text-xs sm:text-sm">View Procedure Details</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-
       {/* Header */}
       <div className="sticky top-0 z-50 -mx-3 sm:-mx-4 lg:-mx-8 px-3 sm:px-4 lg:px-8 py-2 bg-slate-50/95 backdrop-blur-md border-b">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 bg-white p-3 sm:p-4 rounded-lg shadow-sm border">
@@ -325,7 +316,9 @@ export default function PatientView() {
         </DialogContent>
       </Dialog>
 
+      <SideTabsLayout tabs={sectionTabs} activeTab={activeTab} onTabChange={setActiveTab}>
       {/* Procedure Details */}
+      {activeTab === "procedure" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-gradient-to-r from-blue-50 to-blue-50 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 sm:gap-3 text-blue-700 text-sm sm:text-base lg:text-lg">
@@ -397,8 +390,10 @@ export default function PatientView() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Hospital & Doctor Details */}
+      {activeTab === "hospital" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-sky-500/5 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 sm:gap-3 text-sky-700 text-sm sm:text-base lg:text-lg">
@@ -442,8 +437,10 @@ export default function PatientView() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Attendant Details */}
+      {activeTab === "attendant" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-fuchsia-500/5 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 sm:gap-3 text-fuchsia-700 text-sm sm:text-base lg:text-lg">
@@ -470,8 +467,10 @@ export default function PatientView() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Medical Information */}
+      {activeTab === "medical" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-amber-500/5 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 text-amber-600 text-sm sm:text-base lg:text-lg">
@@ -522,8 +521,10 @@ export default function PatientView() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Donor Details */}
+      {activeTab === "donor" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-emerald-500/5 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 text-emerald-600 text-sm sm:text-base lg:text-lg">
@@ -572,8 +573,10 @@ export default function PatientView() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Part B - Additional Details */}
+      {activeTab === "part-b" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-indigo-500/5 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 text-indigo-600 text-sm sm:text-base lg:text-lg">
@@ -674,9 +677,11 @@ export default function PatientView() {
           </div>
         </CardContent>
       </Card>
+      )}
 
 
       {/* Informed Consent Form */}
+      {activeTab === "consent" && (
       <div className="space-y-3 sm:space-y-4">
         <h2 className="text-base sm:text-lg lg:text-xl font-semibold text-foreground">Consent Form</h2>
         <InformedConsentForm 
@@ -685,6 +690,8 @@ export default function PatientView() {
           onSignatureSave={handleSignatureSave} 
         />
       </div>
+      )}
+      </SideTabsLayout>
     </div>
   );
 }

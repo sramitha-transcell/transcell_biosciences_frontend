@@ -1,6 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Heart, Activity, Save, Upload, Loader2, Clock, Eye } from "lucide-react";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Heart, Activity, Save, Upload, Loader2, Clock, Eye, Users } from "lucide-react";
+import { SideTabsLayout } from "@/components/SideTabsLayout";
+import { PregenWorkflowTabs } from "./PregenWorkflowTabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -141,8 +143,11 @@ const mergeFamilyHistory = (
 
 export default function HealthCheck() {
   const navigate = useNavigate();
+  const { id: routeId } = useParams<{ id?: string }>();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
-  const clientId = searchParams.get("id") || "";
+  const isWorkflowChild = location.pathname.startsWith("/pregen/workflow/");
+  const clientId = routeId || searchParams.get("id") || "";
   const dispatch = useDispatch<AppDispatch>();
   const { selected, selectedId, detailsLoading, error } = useSelector(
     (state: RootState) => state.pregen
@@ -150,6 +155,7 @@ export default function HealthCheck() {
   const client =
     clientId && selected && String(selected.id) === clientId ? selected : null;
   const [isSaving, setIsSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState("medical");
   const isClientLoading =
     Boolean(clientId) &&
     detailsLoading &&
@@ -157,14 +163,13 @@ export default function HealthCheck() {
 
   useEffect(() => {
     if (clientId) {
-      dispatch(getPregenClient(clientId));
+      if (!isWorkflowChild || !client) {
+        dispatch(getPregenClient(clientId));
+      }
     } else {
       dispatch(clearSelectedPregenClient());
     }
-    return () => {
-      dispatch(clearSelectedPregenClient());
-    };
-  }, [dispatch, clientId]);
+  }, [dispatch, clientId, isWorkflowChild, client]);
 
   // Get user role from localStorage
   const userRole = useMemo(() => {
@@ -289,36 +294,42 @@ export default function HealthCheck() {
   // Show pending card for ADMIN users when client status is "Payment Completed"
   if ((isAdmin || isPregenTechnician) && isHealthCheckPending) {
     return (
-      <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink asChild>
-                <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage className="text-xs sm:text-sm">Health Check Form</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
+      <div className={isWorkflowChild ? "space-y-4 sm:space-y-6" : "min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in"}>
+        {!isWorkflowChild && (
+          <>
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink asChild>
+                    <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  <BreadcrumbPage className="text-xs sm:text-sm">Health Check Form</BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
 
-        <div className="flex items-start sm:items-center gap-3 sm:gap-4">
-          <Link to="/pregen">
-            <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
-              <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
-            </Button>
-          </Link>
-          <div>
-            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
-              Health Check Form
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
-              Genetic Counseling Workflow - Step 2 of 5
-            </p>
-          </div>
-        </div>
+            <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+              <Link to="/pregen">
+                <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+                  <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
+                </Button>
+              </Link>
+              <div>
+                <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
+                  Health Check Form
+                </h1>
+                <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+                  Genetic Counseling Workflow - Step 2 of 5
+                </p>
+              </div>
+            </div>
+
+            <PregenWorkflowTabs activeStage="health-check" clientId={clientId} client={client} />
+          </>
+        )}
 
         <div className="mx-auto flex items-center justify-center min-h-[300px] sm:min-h-[400px]">
           <Card className="max-w-md w-full mx-3 sm:mx-0">
@@ -577,58 +588,74 @@ export default function HealthCheck() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
-      {/* Breadcrumb */}
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="text-xs sm:text-sm">Health Check Form</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+    <div className={isWorkflowChild ? "space-y-4 sm:space-y-6" : "min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in"}>
+      {!isWorkflowChild && (
+        <>
+          {/* Breadcrumb */}
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink asChild>
+                  <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage className="text-xs sm:text-sm">Health Check Form</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
 
-      {/* Header */}
-      <div className="flex items-start sm:items-center gap-3 sm:gap-4">
-        <Link to="/pregen">
-          <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
-            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
-          </Button>
-        </Link>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
-              Health Check Form
-            </h1>
-          </div>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
-            Genetic Counseling Workflow - Step 2 of 5
-          </p>
-        </div>
-        {(() => {
-          // Don't show right arrow for ADMIN users when status is "Health Check Completed"
-          if ((isAdmin || isPregenTechnician) && client?.status === "Health Check Completed") {
-            return null;
-          }
-          const nextStage = getNextCompletedStage("health-check", client?.enrollment_step);
-          return nextStage ? (
-            <Link to={getStagePath(nextStage, clientId)}>
+          {/* Header */}
+          <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+            <Link to="/pregen">
               <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
-                <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
+                <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
             </Link>
-          ) : null;
-        })()}
-      </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
+                  Health Check Form
+                </h1>
+              </div>
+              <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+                Genetic Counseling Workflow - Step 2 of 5
+              </p>
+            </div>
+            {(() => {
+              // Don't show right arrow for ADMIN users when status is "Health Check Completed"
+              if ((isAdmin || isPregenTechnician) && client?.status === "Health Check Completed") {
+                return null;
+              }
+              const nextStage = getNextCompletedStage("health-check", client?.enrollment_step);
+              return nextStage ? (
+                <Link to={getStagePath(nextStage, clientId)}>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+                    <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </Button>
+                </Link>
+              ) : null;
+            })()}
+          </div>
+
+          <PregenWorkflowTabs activeStage="health-check" clientId={clientId} client={client} />
+        </>
+      )}
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="mx-auto space-y-4 sm:space-y-6">
+        <SideTabsLayout
+          tabs={[
+            { id: "medical", label: "Medical Details", icon: Heart },
+            { id: "biological", label: "Biological Details", icon: Activity },
+            { id: "family", label: "Family Health History", icon: Users },
+          ]}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+        >
         {/* Medical Details */}
+        <div className={activeTab === "medical" ? "" : "hidden"}>
         <Card>
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
@@ -840,6 +867,8 @@ export default function HealthCheck() {
         </Card>
 
         {/* Biological Details */}
+        </div>
+        <div className={activeTab === "biological" ? "" : "hidden"}>
         <Card>
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
@@ -1008,6 +1037,8 @@ export default function HealthCheck() {
         </Card>
 
         {/* Family Health History */}
+        </div>
+        <div className={activeTab === "family" ? "" : "hidden"}>
         <Card>
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
@@ -1199,6 +1230,8 @@ export default function HealthCheck() {
             </div>
           </CardContent>
         </Card>
+        </div>
+        </SideTabsLayout>
 
         {/* Action Buttons */}
         {!isViewOnly && (

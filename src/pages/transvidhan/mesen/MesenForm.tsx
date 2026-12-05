@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Save, Loader2, Upload } from "lucide-react";
+import { ArrowLeft, Save, Loader2, Upload, Thermometer, User, BadgeCheck, Building2, UserCheck, Activity, ClipboardEdit, Users } from "lucide-react";
+import { SideTabsLayout } from "@/components/SideTabsLayout";
 import { useDispatch } from "react-redux";
 import type { AppDispatch } from "@/redux/store";
 import { createMesenCollection, updateMesenCollection } from "@/redux/Action/action";
@@ -14,17 +15,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AddressInput } from "@/components/AddressInput";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 import { uploadFile } from "@/services/api/fileUpload";
 import { toast } from "sonner";
-import { Link } from "react-router-dom";
 
 const emptyAddress: Address = {
   street_no: "",
@@ -290,6 +282,7 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [receiptName, setReceiptName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState("cell-condition");
 
   const isPaymentLocked = isEdit && initialData?.mode_of_payment && initialData.mode_of_payment !== "PAY_LATER";
 
@@ -551,24 +544,19 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
     }
   };
 
-  return (
-    <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild><Link to="/transvidhan" className="text-xs sm:text-sm">TransVidhan</Link></BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild><Link to="/transvidhan/mesen" className="text-xs sm:text-sm">Mesen</Link></BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="text-xs sm:text-sm">{isEdit ? "Edit" : "Create"}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+  const sectionTabs = [
+    { id: "cell-condition", label: "Cell Condition", icon: Thermometer },
+    { id: "patient", label: "Patient Details", icon: User },
+    ...(form.transplant_type === "allogenic" ? [{ id: "donor", label: "Donor Details", icon: BadgeCheck }] : []),
+    { id: "hospital", label: "Hospital & Doctor", icon: Building2 },
+    { id: "attendant", label: "Attendant Details", icon: UserCheck },
+    { id: "medical", label: "Medical Information", icon: Activity },
+    { id: "part-b", label: "Part B - Additional", icon: ClipboardEdit },
+    ...(form.cell_condition === "minus_80_celsius" ? [{ id: "recipient", label: "Recipient Details", icon: Users }] : []),
+  ];
 
+  return (
+    <div className="min-h-[calc(100vh-4rem)] flex flex-col p-3 sm:p-4 lg:p-6 space-y-4 animate-fade-in">
       <div className="flex items-center gap-3">
         <Button variant="ghost" size="icon" onClick={() => navigate("/transvidhan/mesen")} className="h-8 w-8 sm:h-10 sm:w-10">
           <ArrowLeft className="h-4 w-4" />
@@ -576,10 +564,17 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
         <h1 className="text-lg sm:text-2xl font-bold">{isEdit ? "Edit Mesen Record" : "Create Mesen Record"}</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <Card>
-          <CardHeader className="border-b">
-            <CardTitle className="text-base sm:text-lg">Cell condition</CardTitle>
+      <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between gap-4">
+        <SideTabsLayout tabs={sectionTabs} activeTab={activeTab} onTabChange={setActiveTab}>
+          <div className={activeTab === "cell-condition" ? "" : "hidden"}>
+            <Card className="border-0 shadow-sm">
+          <CardHeader className="bg-cyan-500/5 border-b p-3 sm:p-4 lg:p-6">
+            <CardTitle className="flex items-center gap-2 sm:gap-3 text-cyan-700 text-sm sm:text-base lg:text-lg">
+              <div className="p-1 sm:p-1.5 bg-cyan-100 rounded-lg">
+                <Thermometer className="h-4 w-4 sm:h-5 sm:w-5 text-cyan-600" />
+              </div>
+              <span>Cell condition</span>
+            </CardTitle>
           </CardHeader>
           <CardContent className="pt-4 space-y-3">
             <Label>
@@ -614,13 +609,18 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
             </p>
           </CardContent>
         </Card>
+          </div>
 
         <div className="space-y-4 sm:space-y-6">
           {/* Patient Details */}
-          <Card>
-            <CardHeader className="p-4 sm:p-6 border-b">
-              <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                Patient Details
+          <div className={activeTab === "patient" ? "" : "hidden"}>
+          <Card className="border-0 shadow-sm">
+            <CardHeader className="bg-gradient-to-r from-blue-50 to-blue-50 border-b p-3 sm:p-4 lg:p-6">
+              <CardTitle className="flex items-center gap-2 sm:gap-3 text-blue-700 text-sm sm:text-base lg:text-lg">
+                <div className="p-1 sm:p-1.5 bg-blue-100 rounded-lg">
+                  <User className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600" />
+                </div>
+                <span>Patient Details</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
@@ -760,13 +760,18 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
               </div>
             </CardContent>
           </Card>
+          </div>
 
           {/* Donor Details — shown only for Allogenic transplant */}
           {form.transplant_type === "allogenic" && (
-            <Card>
-              <CardHeader className="p-4 sm:p-6 border-b">
-                <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                  Donor Details
+            <div className={activeTab === "donor" ? "" : "hidden"}>
+            <Card className="border-0 shadow-sm">
+              <CardHeader className="bg-emerald-500/5 border-b p-3 sm:p-4 lg:p-6">
+                <CardTitle className="flex items-center gap-2 sm:gap-3 text-emerald-600 text-sm sm:text-base lg:text-lg">
+                  <div className="p-1 sm:p-1.5 bg-emerald-100 rounded-lg">
+                    <BadgeCheck className="h-4 w-4 sm:h-5 sm:w-5 text-emerald-600" />
+                  </div>
+                  <span>Donor Details</span>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
@@ -856,13 +861,18 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
                 </div>
               </CardContent>
             </Card>
+            </div>
           )}
 
           {/* Hospital & Doctor Details */}
-          <Card>
-            <CardHeader className="p-4 sm:p-6 border-b">
-              <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                Hospital & Doctor Details
+          <div className={activeTab === "hospital" ? "" : "hidden"}>
+          <Card className="border-0 shadow-sm">
+            <CardHeader className="bg-sky-500/5 border-b p-3 sm:p-4 lg:p-6">
+              <CardTitle className="flex items-center gap-2 sm:gap-3 text-sky-700 text-sm sm:text-base lg:text-lg">
+                <div className="p-1 sm:p-1.5 bg-sky-100 rounded-lg">
+                  <Building2 className="h-4 w-4 sm:h-5 sm:w-5 text-sky-600" />
+                </div>
+                <span>Hospital &amp; Doctor Details</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
@@ -918,12 +928,17 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
               </div>
             </CardContent>
           </Card>
+          </div>
 
           {/* Patient Attendant Details */}
-          <Card>
-            <CardHeader className="p-4 sm:p-6 border-b">
-              <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                Patient Attendant Details
+          <div className={activeTab === "attendant" ? "" : "hidden"}>
+          <Card className="border-0 shadow-sm">
+            <CardHeader className="bg-fuchsia-500/5 border-b p-3 sm:p-4 lg:p-6">
+              <CardTitle className="flex items-center gap-2 sm:gap-3 text-fuchsia-700 text-sm sm:text-base lg:text-lg">
+                <div className="p-1 sm:p-1.5 bg-fuchsia-100 rounded-lg">
+                  <UserCheck className="h-4 w-4 sm:h-5 sm:w-5 text-fuchsia-600" />
+                </div>
+                <span>Patient Attendant Details</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
@@ -950,12 +965,15 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
               </div>
             </CardContent>
           </Card>
+          </div>
 
           {/* Medical Information */}
-          <Card>
-            <CardHeader className="p-4 sm:p-6 border-b">
-              <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                Medical Information
+          <div className={activeTab === "medical" ? "" : "hidden"}>
+          <Card className="border-0 shadow-sm">
+            <CardHeader className="bg-amber-500/5 border-b p-3 sm:p-4 lg:p-6">
+              <CardTitle className="flex items-center gap-2 text-amber-600 text-sm sm:text-base lg:text-lg">
+                <Activity className="h-4 w-4 sm:h-5 sm:w-5" />
+                <span>Medical Information</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
@@ -983,12 +1001,15 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
               </div>
             </CardContent>
           </Card>
+          </div>
 
           {/* Part B - Additional Details */}
-          <Card>
-            <CardHeader className="p-4 sm:p-6 border-b">
-              <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                Part B - Additional Doctor & Hospital Details
+          <div className={activeTab === "part-b" ? "" : "hidden"}>
+          <Card className="border-0 shadow-sm">
+            <CardHeader className="bg-indigo-500/5 border-b p-3 sm:p-4 lg:p-6">
+              <CardTitle className="flex items-center gap-2 text-indigo-600 text-sm sm:text-base lg:text-lg">
+                <ClipboardEdit className="h-4 w-4 sm:h-5 sm:w-5" />
+                <span>Part B - Additional Doctor &amp; Hospital Details</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
@@ -1106,13 +1127,20 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
               )}
             </CardContent>
           </Card>
+          </div>
         </div>
         {/* Render minus 80 elements below */}
 
         {form.cell_condition === "minus_80_celsius" && (
-          <Card>
-            <CardHeader className="border-b">
-              <CardTitle className="text-base sm:text-lg">Recipient details</CardTitle>
+          <div className={activeTab === "recipient" ? "" : "hidden"}>
+          <Card className="border-0 shadow-sm">
+            <CardHeader className="bg-violet-500/5 border-b p-3 sm:p-4 lg:p-6">
+              <CardTitle className="flex items-center gap-2 sm:gap-3 text-violet-700 text-sm sm:text-base lg:text-lg">
+                <div className="p-1 sm:p-1.5 bg-violet-100 rounded-lg">
+                  <Users className="h-4 w-4 sm:h-5 sm:w-5 text-violet-600" />
+                </div>
+                <span>Recipient details</span>
+              </CardTitle>
             </CardHeader>
             <CardContent className="pt-4 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1156,17 +1184,20 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
               </div>
             </CardContent>
           </Card>
+          </div>
         )}
+        </SideTabsLayout>
 
-
-        <div className="flex gap-3">
-          <Button type="submit" disabled={saving}>
-            {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-            Save
-          </Button>
-          <Button type="button" variant="outline" onClick={() => navigate("/transvidhan/mesen")}>
-            Cancel
-          </Button>
+        <div className="sticky bottom-0 z-30 -mx-3 sm:-mx-4 lg:-mx-6 -mb-3 sm:-mb-4 lg:-mb-6 mt-auto border-t bg-background/95 backdrop-blur px-3 sm:px-4 lg:px-6 py-3">
+          <div className="flex justify-end gap-3">
+            <Button type="button" variant="outline" className="h-10" onClick={() => navigate("/transvidhan/mesen")}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={saving} className="h-10 sm:w-48">
+              {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+              Save
+            </Button>
+          </div>
         </div>
       </form>
     </div>

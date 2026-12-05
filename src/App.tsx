@@ -22,7 +22,9 @@ import ParamedicSection from "./pages/scellcare/ParamedicSection";
 import SampleCollectionSection from "./pages/scellcare/SampleCollectionSection";
 import TechnicalProcessingSection from "./pages/scellcare/TechnicalProcessingSection";
 import Pregen from "./pages/Pregen";
+import PregenWorkflowLayout from "./pages/pregen/PregenWorkflowLayout";
 import ClientEnrollment from "./pages/pregen/ClientEnrollment";
+import ClientDetailsView from "./pages/pregen/ClientDetailsView";
 import Payment from "./pages/pregen/Payment";
 import HealthCheck from "./pages/pregen/HealthCheck";
 import DetailedMedicalHistory from "./pages/pregen/DetailedMedicalHistory";
@@ -49,6 +51,7 @@ import ProcedurePayment from "./pages/transvidhan/procedure/ProcedurePayment";
 import ProcedureSampleReceived from "./pages/transvidhan/procedure/ProcedureSampleReceived";
 import ProcedureProductRetrieval from "./pages/transvidhan/procedure/ProcedureProductRetrieval";
 import ProcedureView from "./pages/transvidhan/procedure/ProcedureView";
+import ProcedureEdit from "./pages/transvidhan/procedure/ProcedureEdit";
 import MesenList from "./pages/transvidhan/mesen/MesenList";
 import MesenCreate from "./pages/transvidhan/mesen/MesenCreate";
 import MesenView from "./pages/transvidhan/mesen/MesenView";
@@ -244,6 +247,30 @@ const App = () => (
                   }
                 />
                 <Route
+                  path="/pregen/client-details"
+                  element={
+                    <ModuleGuard moduleName="Pregen">
+                      <ClientDetailsView />
+                    </ModuleGuard>
+                  }
+                />
+                <Route
+                  path="/pregen/workflow/:id"
+                  element={
+                    <ModuleGuard moduleName="Pregen">
+                      <PregenWorkflowLayout />
+                    </ModuleGuard>
+                  }
+                >
+                  <Route path="client-details" element={<ClientDetailsView />} />
+                  <Route path="enrollment" element={<ClientEnrollment />} />
+                  <Route path="payment" element={<Payment />} />
+                  <Route path="health-check" element={<HealthCheck />} />
+                  <Route path="detailed-medical-history" element={<DetailedMedicalHistory />} />
+                  <Route path="sample-collection" element={<SampleCollection />} />
+                  <Route path="report" element={<ReportGeneration />} />
+                </Route>
+                <Route
                   path="/pregen/enrollment"
                   element={
                     <ModuleGuard moduleName="Pregen">
@@ -361,6 +388,14 @@ const App = () => (
                   element={
                     <ModuleGuard moduleName="TransVidhan">
                       <ProcedureView />
+                    </ModuleGuard>
+                  }
+                />
+                <Route
+                  path="/transvidhan/procedure/edit/:id"
+                  element={
+                    <ModuleGuard moduleName="TransVidhan">
+                      <ProcedureEdit />
                     </ModuleGuard>
                   }
                 />

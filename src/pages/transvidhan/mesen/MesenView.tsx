@@ -1,6 +1,6 @@
-import { useEffect } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Edit, Loader2, User, Users, Building2, List, FileText, Phone, Mail, MapPin, Calendar, HeartPulse, Stethoscope, ClipboardList, ClipboardCheck, UserCheck, Activity, Droplets, Syringe, FileSignature, ClipboardEdit, ClipboardCheck as ClipboardCheckIcon, BadgeCheck, AlertCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { ArrowLeft, Edit, Loader2, Thermometer, User, Users, Building2, List, FileText, Phone, Mail, MapPin, Calendar, HeartPulse, Stethoscope, ClipboardList, ClipboardCheck, UserCheck, Activity, Droplets, Syringe, FileSignature, ClipboardEdit, ClipboardCheck as ClipboardCheckIcon, BadgeCheck, AlertCircle } from "lucide-react";
 import InformedConsentForm from "@/components/InformedConsentForm";
 import { AddressDisplay } from "@/components/AddressDisplay";
 import { useDispatch, useSelector } from "react-redux";
@@ -9,14 +9,7 @@ import { getMesenCollection, updateMesenCollection } from "@/redux/Action/action
 import type { MesenCollection } from "@/services/types/mesen";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
+import { SideTabsLayout } from "@/components/SideTabsLayout";
 
 function formatAddress(a: any) {
   if (!a) return "—";
@@ -24,7 +17,8 @@ function formatAddress(a: any) {
   return parts.length ? parts.join(", ") : "—";
 }
 
-function isMinus80Chain(s: MesenCollection): boolean {
+function isMinus80Chain(s?: MesenCollection | null): boolean {
+  if (!s) return false;
   if (s.cell_condition === "minus_80_celsius") return true;
   if (s.cell_condition === "2_8_celsius") return false;
   return !!(s.recipient_name?.trim() || s.recipient_contact?.trim());
@@ -41,6 +35,7 @@ export default function MesenView() {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
   const { selected, detailsLoading } = useSelector((state: RootState) => state.mesen);
+  const [activeTab, setActiveTab] = useState("cell-condition");
 
   useEffect(() => {
     if (id) dispatch(getMesenCollection(id));
@@ -69,24 +64,20 @@ export default function MesenView() {
     );
   }
 
+  const sectionTabs = [
+    { id: "cell-condition", label: "Cell Condition", icon: Thermometer },
+    { id: "patient", label: "Patient Details", icon: User },
+    { id: "hospital", label: "Hospital & Doctor", icon: Building2 },
+    { id: "attendant", label: "Attendant Details", icon: UserCheck },
+    { id: "medical", label: "Medical Information", icon: Activity },
+    { id: "donor", label: "Donor Details", icon: BadgeCheck },
+    { id: "part-b", label: "Part B - Additional", icon: ClipboardEdit },
+    ...(isMinus80Chain(selected) ? [{ id: "recipient", label: "Recipient Details", icon: Users }] : []),
+    { id: "consent", label: "Consent Form", icon: FileSignature },
+  ];
+
   return (
     <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild><Link to="/transvidhan" className="text-xs sm:text-sm">TransVidhan</Link></BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild><Link to="/transvidhan/mesen" className="text-xs sm:text-sm">Mesen</Link></BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="text-xs sm:text-sm">View</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-
       <div className="flex items-center justify-between gap-3">
         <Button variant="ghost" size="icon" onClick={() => navigate("/transvidhan/mesen")} className="h-8 w-8 sm:h-10 sm:w-10">
           <ArrowLeft className="h-4 w-4" />
@@ -102,24 +93,32 @@ export default function MesenView() {
         </div>
       </div>
 
-      <Card>
-        <CardHeader className="border-b">
-          <CardTitle className="text-base">Cell condition & dispatch</CardTitle>
-        </CardHeader>
-        <CardContent className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <p className="text-xs text-muted-foreground">Cell condition</p>
-            <p className="font-medium">{cellConditionLabel(selected)}</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Mode of dispatch</p>
-            <p className="font-medium">{selected.mode_of_dispatch ?? "—"}</p>
-          </div>
-        </CardContent>
-      </Card>
+        <SideTabsLayout tabs={sectionTabs} activeTab={activeTab} onTabChange={setActiveTab}>
+          {activeTab === "cell-condition" && (
+          <Card className="border-0 shadow-sm">
+            <CardHeader className="bg-cyan-500/5 border-b p-3 sm:p-4 lg:p-6">
+              <CardTitle className="flex items-center gap-2 sm:gap-3 text-cyan-700 text-sm sm:text-base lg:text-lg">
+                <div className="p-1 sm:p-1.5 bg-cyan-100 rounded-lg">
+                  <Thermometer className="h-4 w-4 sm:h-5 sm:w-5 text-cyan-600" />
+                </div>
+                <span>Cell condition &amp; dispatch</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-3 sm:p-4 lg:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <p className="text-xs text-muted-foreground">Cell condition</p>
+                <p className="font-medium">{cellConditionLabel(selected)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Mode of dispatch</p>
+                <p className="font-medium">{selected.mode_of_dispatch ?? "—"}</p>
+              </div>
+            </CardContent>
+          </Card>
+          )}
 
-        <>
           {/* Patient Details */}
+          {activeTab === "patient" && (
           <Card className="border-0 shadow-sm">
             <CardHeader className="bg-gradient-to-r from-blue-50 to-blue-50 border-b p-3 sm:p-4 lg:p-6">
               <CardTitle className="flex items-center gap-2 sm:gap-3 text-blue-700 text-sm sm:text-base lg:text-lg">
@@ -191,8 +190,10 @@ export default function MesenView() {
               </div>
             </CardContent>
           </Card>
+          )}
 
           {/* Hospital & Doctor Details */}
+          {activeTab === "hospital" && (
           <Card className="border-0 shadow-sm">
             <CardHeader className="bg-sky-500/5 border-b p-3 sm:p-4 lg:p-6">
               <CardTitle className="flex items-center gap-2 sm:gap-3 text-sky-700 text-sm sm:text-base lg:text-lg">
@@ -236,8 +237,10 @@ export default function MesenView() {
               </div>
             </CardContent>
           </Card>
+          )}
 
           {/* Attendant Details */}
+          {activeTab === "attendant" && (
           <Card className="border-0 shadow-sm">
             <CardHeader className="bg-fuchsia-500/5 border-b p-3 sm:p-4 lg:p-6">
               <CardTitle className="flex items-center gap-2 sm:gap-3 text-fuchsia-700 text-sm sm:text-base lg:text-lg">
@@ -264,8 +267,10 @@ export default function MesenView() {
               </div>
             </CardContent>
           </Card>
+          )}
 
           {/* Medical Information */}
+          {activeTab === "medical" && (
           <Card className="border-0 shadow-sm">
             <CardHeader className="bg-amber-500/5 border-b p-3 sm:p-4 lg:p-6">
               <CardTitle className="flex items-center gap-2 text-amber-600 text-sm sm:text-base lg:text-lg">
@@ -322,8 +327,10 @@ export default function MesenView() {
               </div>
             </CardContent>
           </Card>
+          )}
 
           {/* Donor Details */}
+          {activeTab === "donor" && (
           <Card className="border-0 shadow-sm">
             <CardHeader className="bg-emerald-500/5 border-b p-3 sm:p-4 lg:p-6">
               <CardTitle className="flex items-center gap-2 text-emerald-600 text-sm sm:text-base lg:text-lg">
@@ -372,8 +379,10 @@ export default function MesenView() {
               </div>
             </CardContent>
           </Card>
+          )}
 
           {/* Part B - Additional Details */}
+          {activeTab === "part-b" && (
           <Card className="border-0 shadow-sm">
             <CardHeader className="bg-indigo-500/5 border-b p-3 sm:p-4 lg:p-6">
               <CardTitle className="flex items-center gap-2 text-indigo-600 text-sm sm:text-base lg:text-lg">
@@ -474,9 +483,9 @@ export default function MesenView() {
               </div>
             </CardContent>
           </Card>
-        </>
+          )}
 
-      {isMinus80Chain(selected) && (
+      {activeTab === "recipient" && isMinus80Chain(selected) && (
         <Card>
           <CardHeader className="border-b">
             <CardTitle className="text-base">Recipient details</CardTitle>
@@ -491,7 +500,8 @@ export default function MesenView() {
 
 
       {/* Informed Consent Form */}
-      <div className="space-y-3 sm:space-y-4 mt-6">
+      {activeTab === "consent" && (
+      <div className="space-y-3 sm:space-y-4">
         <h2 className="text-base sm:text-lg lg:text-xl font-semibold text-foreground">Consent Form</h2>
         <InformedConsentForm 
           patientData={selected} 
@@ -499,6 +509,8 @@ export default function MesenView() {
           onSignatureSave={handleSignatureSave} 
         />
       </div>
+      )}
+        </SideTabsLayout>
 
     </div>
   );

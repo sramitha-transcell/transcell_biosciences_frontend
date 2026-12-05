@@ -8,14 +8,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 import InformedConsentForm from "@/components/InformedConsentForm";
 import { AddressDisplay } from "@/components/AddressDisplay";
 import { useEffect, useState, useMemo } from "react";
@@ -56,6 +48,17 @@ export default function PatientView() {
   }, [reduxUser]);
 
   const isTransvidanHospital = userRole === "TRANSVIDHAN_HOSPITAL";
+  const [activeTab, setActiveTab] = useState("patient");
+
+  const sectionTabs = [
+    { id: "patient", label: "Patient Details", icon: User },
+    { id: "hospital", label: "Hospital & Doctor", icon: Building2 },
+    { id: "attendant", label: "Attendant Details", icon: UserCheck },
+    { id: "medical", label: "Medical Information", icon: Activity },
+    { id: "donor", label: "Donor Details", icon: BadgeCheck },
+    { id: "part-b", label: "Part B - Additional", icon: ClipboardEdit },
+    { id: "consent", label: "Consent Form", icon: FileSignature },
+  ];
 
 
   useEffect(() => {
@@ -142,19 +145,6 @@ export default function PatientView() {
 
   return (
     <div className="min-h-screen p-3 sm:p-4 lg:p-8 flex flex-col gap-4 sm:gap-6 bg-slate-50/50">
-      {/* Breadcrumb */}
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink href="/transvidhan" className="text-xs sm:text-sm">TransVidhan</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="text-xs sm:text-sm">View Patient Details</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-
       {/* Header */}
       <div className="sticky top-0 z-50 -mx-3 sm:-mx-4 lg:-mx-8 px-3 sm:px-4 lg:px-8 py-2 bg-slate-50/95 backdrop-blur-md border-b">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 bg-white p-3 sm:p-4 rounded-lg shadow-sm border">
@@ -200,7 +190,37 @@ export default function PatientView() {
       </div>
       </div>
 
+      {/* Side Tabs + Active Section Content */}
+      <div className="grid grid-cols-1 lg:grid-cols-[250px_1fr] gap-4 sm:gap-6 items-start">
+        <Card className="border-0 shadow-sm lg:sticky lg:top-24">
+          <CardContent className="p-2">
+            <nav className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible">
+              {sectionTabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-md text-xs sm:text-sm font-medium whitespace-nowrap transition-colors text-left w-auto lg:w-full ${
+                      isActive
+                        ? "bg-[#69000e] text-white shadow-sm"
+                        : "text-slate-700 hover:bg-[#69000e]/10 hover:text-[#69000e]"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </CardContent>
+        </Card>
+
+        <div className="min-w-0">
       {/* Patient Details */}
+      {activeTab === "patient" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-gradient-to-r from-blue-50 to-blue-50 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 sm:gap-3 text-blue-700 text-sm sm:text-base lg:text-lg">
@@ -272,8 +292,10 @@ export default function PatientView() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Hospital & Doctor Details */}
+      {activeTab === "hospital" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-sky-500/5 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 sm:gap-3 text-sky-700 text-sm sm:text-base lg:text-lg">
@@ -317,8 +339,10 @@ export default function PatientView() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Attendant Details */}
+      {activeTab === "attendant" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-fuchsia-500/5 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 sm:gap-3 text-fuchsia-700 text-sm sm:text-base lg:text-lg">
@@ -345,8 +369,10 @@ export default function PatientView() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Medical Information */}
+      {activeTab === "medical" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-amber-500/5 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 text-amber-600 text-sm sm:text-base lg:text-lg">
@@ -397,8 +423,10 @@ export default function PatientView() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Donor Details */}
+      {activeTab === "donor" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-emerald-500/5 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 text-emerald-600 text-sm sm:text-base lg:text-lg">
@@ -447,8 +475,10 @@ export default function PatientView() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Part B - Additional Details */}
+      {activeTab === "part-b" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-indigo-500/5 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 text-indigo-600 text-sm sm:text-base lg:text-lg">
@@ -549,12 +579,17 @@ export default function PatientView() {
           </div>
         </CardContent>
       </Card>
+      )}
 
 
       {/* Informed Consent Form */}
+      {activeTab === "consent" && (
       <div className="space-y-3 sm:space-y-4">
         <h2 className="text-base sm:text-lg lg:text-xl font-semibold text-foreground">Consent Form</h2>
         <InformedConsentForm patientData={patientData} isViewMode={false} />
+      </div>
+      )}
+        </div>
       </div>
     </div>
   );

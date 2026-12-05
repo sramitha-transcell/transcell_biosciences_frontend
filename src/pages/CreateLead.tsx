@@ -88,6 +88,8 @@ export default function CreateLead() {
     teleCallingRequired: "",
     isDirectEnrollment: false,
     enrollmentDate: "",
+    clientUniqueId: "",
+    leadUniqueId: "",
     remarks: "",
   });
 
@@ -300,6 +302,8 @@ export default function CreateLead() {
             teleCallingRequired: leadData.tele_calling_required || "",
             isDirectEnrollment: !!leadData.is_direct_enrollment,
             enrollmentDate: leadData.enrollment_date || "",
+            clientUniqueId: leadData.client_unique_id || "",
+            leadUniqueId: leadData.lead_unique_id || "",
             remarks: leadData.remarks || "",
           });
         }
@@ -484,6 +488,9 @@ export default function CreateLead() {
     setIsSubmitting(true);
 
     try {
+      const trimmedClientUniqueId = formData.clientUniqueId.trim();
+      const trimmedLeadUniqueId = formData.leadUniqueId.trim();
+
       // Prepare payload according to backend schema
       const payload = {
         mother_name: formData.motherName,
@@ -509,6 +516,8 @@ export default function CreateLead() {
         tele_calling_required: formData.teleCallingRequired as 'yes' | 'no',
         is_direct_enrollment: formData.isDirectEnrollment,
         enrollment_date: formData.enrollmentDate || undefined,
+        ...(trimmedClientUniqueId ? { client_unique_id: trimmedClientUniqueId } : {}),
+        ...(trimmedLeadUniqueId ? { lead_unique_id: trimmedLeadUniqueId } : {}),
         remarks: formData.remarks || undefined,
       };
 
@@ -1487,6 +1496,30 @@ export default function CreateLead() {
                     )}
                   </div>
                 )} */}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="leadUniqueId">Lead Unique ID</Label>
+                  <Input
+                    id="leadUniqueId"
+                    name="leadUniqueId"
+                    value={formData.leadUniqueId}
+                    onChange={handleChange}
+                    placeholder="Enter lead unique ID"
+                    disabled={!!id && !isAdmin}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="clientUniqueId">Client Unique ID</Label>
+                  <Input
+                    id="clientUniqueId"
+                    name="clientUniqueId"
+                    value={formData.clientUniqueId}
+                    onChange={handleChange}
+                    placeholder="Enter client unique ID"
+                    disabled={!!id && !isAdmin}
+                  />
+                </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="remarks">Remarks (if any)</Label>

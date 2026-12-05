@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { ArrowLeft, CreditCard, CheckCircle2, Loader2, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,13 +25,17 @@ import {
   listPregenPaymentTypes,
 } from "@/redux/Action/action";
 import { getStagePath } from "./workflowConfig";
+import { PregenWorkflowTabs } from "./PregenWorkflowTabs";
 import type { PregenPaymentType } from "@/redux/Reducer/initialReducerState";
 
 export default function Payment() {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
+  const { id: routeId } = useParams<{ id?: string }>();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
-  const clientId = searchParams.get("id") || "";
+  const isWorkflowChild = location.pathname.startsWith("/pregen/workflow/");
+  const clientId = routeId || searchParams.get("id") || "";
   const { selected, selectedId, detailsLoading, error } = useSelector(
     (state: RootState) => state.pregen
   );
@@ -83,14 +87,13 @@ export default function Payment() {
 
   useEffect(() => {
     if (clientId) {
-      dispatch(getPregenClient(clientId));
+      if (!isWorkflowChild || !client) {
+        dispatch(getPregenClient(clientId));
+      }
     } else {
       dispatch(clearSelectedPregenClient());
     }
-    return () => {
-      dispatch(clearSelectedPregenClient());
-    };
-  }, [dispatch, clientId]);
+  }, [dispatch, clientId, isWorkflowChild, client]);
 
   useEffect(() => {
     // Default category_type is "Pregen", but passing explicitly keeps intent clear.
@@ -233,39 +236,149 @@ export default function Payment() {
     }
   };
 
+  const isPaymentDone = Boolean(
+    client &&
+      (client.payment_status === "completed" ||
+        String(client.payment_status || "").toUpperCase() === "PAID" ||
+        (client.enrollment_step &&
+          client.enrollment_step !== "enrollment" &&
+          client.enrollment_step !== "payment"))
+  );
+
+  // If payment is already completed, show payment details for all roles
+  if (isPaymentDone && client) {
+    const paidPackage = client.payment_package_type || "—";
+    const rawAmount = Number(client.payment_amount);
+    const paidAmount = Number.isFinite(rawAmount) && client.payment_amount !== undefined && client.payment_amount !== null && String(client.payment_amount) !== ""
+      ? rawAmount
+      : null;
+
+    return (
+      <div className={isWorkflowChild ? "space-y-4 sm:space-y-6" : "min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in"}>
+        {!isWorkflowChild && (
+          <>
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink asChild>
+                    <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  <BreadcrumbPage className="text-xs sm:text-sm">Payment</BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+
+            <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+              <Link to="/pregen">
+                <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+                  <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
+                </Button>
+              </Link>
+              <div>
+                <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
+                  Enrollment Payment
+                </h1>
+                <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+                  Genetic Counseling Workflow - Step 1 of 5
+                </p>
+              </div>
+            </div>
+
+            <PregenWorkflowTabs activeStage="payment" clientId={clientId} client={selected} />
+          </>
+        )}
+
+        <div className="mx-auto flex items-center justify-center py-6 sm:py-10">
+          <Card className="max-w-lg w-full mx-3 sm:mx-0 overflow-hidden border border-emerald-200/80 shadow-md">
+            <div className="bg-gradient-to-r from-emerald-50 via-teal-50/70 to-emerald-50 border-b border-emerald-100 p-5 sm:p-6 text-center space-y-2">
+              <div className="mx-auto w-14 h-14 rounded-full bg-emerald-100 ring-4 ring-emerald-50 flex items-center justify-center">
+                <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+              </div>
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/10 px-3 py-0.5 text-xs font-semibold text-emerald-700">
+                PAID
+              </div>
+              <h2 className="text-lg sm:text-xl font-bold text-slate-800">Payment Completed</h2>
+              <p className="text-xs sm:text-sm text-slate-600">
+                Enrollment payment has been successfully processed.
+              </p>
+            </div>
+
+            <CardContent className="p-5 sm:p-6 space-y-4">
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Payment Summary
+                </p>
+                <div className="flex items-center justify-between gap-3 text-sm border-b border-slate-200/70 pb-2.5">
+                  <span className="text-slate-600">Package</span>
+                  <span className="font-semibold text-slate-900 text-right">
+                    {paidPackage}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-slate-600">Amount Paid</span>
+                  <span className="text-base font-bold text-emerald-700">
+                    {paidAmount !== null ? `₹${paidAmount.toLocaleString("en-IN")}` : "—"}
+                  </span>
+                </div>
+              </div>
+
+              {isPregenUser && (
+                <Button
+                  onClick={() => navigate(getStagePath("health-check", clientId))}
+                  className="w-full h-10 text-sm"
+                >
+                  Continue to Health Check
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
   // Check if user has PREGEN role
   if (!isPregenUser) {
     return (
-      <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink asChild>
-                <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage className="text-xs sm:text-sm">Payment</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
+      <div className={isWorkflowChild ? "space-y-4 sm:space-y-6" : "min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in"}>
+        {!isWorkflowChild && (
+          <>
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink asChild>
+                    <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  <BreadcrumbPage className="text-xs sm:text-sm">Payment</BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
 
-        <div className="flex items-start sm:items-center gap-3 sm:gap-4">
-          <Link to="/pregen">
-            <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
-              <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
-            </Button>
-          </Link>
-          <div>
-            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
-              Enrollment Payment
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
-              Genetic Counseling Workflow - Step 1 of 5
-            </p>
-          </div>
-        </div>
+            <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+              <Link to="/pregen">
+                <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+                  <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
+                </Button>
+              </Link>
+              <div>
+                <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
+                  Enrollment Payment
+                </h1>
+                <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+                  Genetic Counseling Workflow - Step 1 of 5
+                </p>
+              </div>
+            </div>
+
+            <PregenWorkflowTabs activeStage="payment" clientId={clientId} client={selected} />
+          </>
+        )}
 
         <div className="mx-auto flex items-center justify-center min-h-[300px] sm:min-h-[400px]">
           <Card className="max-w-md w-full mx-3 sm:mx-0">
@@ -318,90 +431,6 @@ export default function Payment() {
     );
   }
 
-  // If payment is already completed, don't show payment UI again
-  if (client && client.payment_status === "completed") {
-    const paidPackage = client.payment_package_type || "—";
-    const paidAmount =
-      typeof client.payment_amount === "number" ? client.payment_amount : null;
-
-    return (
-      <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink asChild>
-                <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage className="text-xs sm:text-sm">Payment</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-
-        <div className="flex items-start sm:items-center gap-3 sm:gap-4">
-          <Link to="/pregen">
-            <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
-              <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
-            </Button>
-          </Link>
-          <div>
-            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
-              Enrollment Payment
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
-              Genetic Counseling Workflow - Step 1 of 5
-            </p>
-          </div>
-        </div>
-
-        <div className="mx-auto flex items-center justify-center min-h-[300px] sm:min-h-[400px]">
-          <Card className="max-w-md w-full mx-3 sm:mx-0">
-            <CardContent className="p-4 sm:p-6 space-y-3 sm:space-y-4 text-center">
-              <div className="mx-auto w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-success/10 flex items-center justify-center mb-2">
-                <CheckCircle2 className="h-7 w-7 sm:h-10 sm:w-10 text-success" />
-              </div>
-              <h2 className="text-base sm:text-lg font-semibold">Payment already completed</h2>
-              <p className="text-xs sm:text-sm text-muted-foreground">
-                Your enrollment payment has already been processed. Continue to the next step.
-              </p>
-
-              <div className="mt-2 rounded-md border bg-muted/30 p-3 sm:p-4 text-left space-y-2">
-                <p className="text-xs sm:text-sm font-medium text-foreground">Payment Summary</p>
-                <div className="flex items-center justify-between gap-2 sm:gap-3 text-xs sm:text-sm">
-                  <span className="text-muted-foreground">Package</span>
-                  <span className="font-medium text-foreground text-right">
-                    {paidPackage}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2 sm:gap-3 text-xs sm:text-sm">
-                  <span className="text-muted-foreground">Amount</span>
-                  <span className="font-semibold text-foreground">
-                    {paidAmount !== null ? `₹${paidAmount.toLocaleString()}` : "—"}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-2 sm:gap-3 mt-4 sm:mt-6">
-                <Button onClick={() => navigate(getStagePath("health-check", clientId))} className="h-9 sm:h-10 text-sm">
-                  Continue to Health Check
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => navigate("/pregen")}
-                  className="h-9 sm:h-10 text-sm"
-                >
-                  Back to Enrollment
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
   if (error && !client) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -419,36 +448,42 @@ export default function Payment() {
   }
 
   return (
-    <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="text-xs sm:text-sm">Payment</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+    <div className={isWorkflowChild ? "space-y-4 sm:space-y-6" : "min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in"}>
+      {!isWorkflowChild && (
+        <>
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink asChild>
+                  <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage className="text-xs sm:text-sm">Payment</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
 
-      <div className="flex items-start sm:items-center gap-3 sm:gap-4">
-        <Link to="/pregen">
-          <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
-            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
-            Enrollment Payment
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
-            Genetic Counseling Workflow - Step 1 of 5
-          </p>
-        </div>
-      </div>
+          <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+            <Link to="/pregen">
+              <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+                <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
+              </Button>
+            </Link>
+            <div>
+              <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
+                Enrollment Payment
+              </h1>
+              <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+                Genetic Counseling Workflow - Step 1 of 5
+              </p>
+            </div>
+          </div>
+
+          <PregenWorkflowTabs activeStage="payment" clientId={clientId} client={selected} />
+        </>
+      )}
 
       <div className="mx-auto space-y-4 sm:space-y-6">
         <Card className="border-primary/20">

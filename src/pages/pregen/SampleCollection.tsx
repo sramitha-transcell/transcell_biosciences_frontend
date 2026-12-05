@@ -1,6 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSelector } from "react-redux";
+import type { RootState } from "@/redux/store";
 import { ArrowLeft, ArrowRight, Syringe, Save, Loader2, Eye, Clock, RefreshCw, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +22,7 @@ import { toast } from "sonner";
 import { pregenApi } from "@/services/api";
 import type { PregenClient } from "@/services/types";
 import { getStagePath, getNextCompletedStage } from "./workflowConfig";
+import { PregenWorkflowTabs } from "./PregenWorkflowTabs";
 
 // Define state types
 type FormData = {
@@ -55,8 +58,16 @@ const getNowLocalDateTimeInput = () => {
 export default function SampleCollection() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { id: routeId } = useParams<{ id?: string }>();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
-  const clientId = searchParams.get("id");
+  const isWorkflowChild = location.pathname.startsWith("/pregen/workflow/");
+  const clientId = routeId || searchParams.get("id");
+  const { selected } = useSelector((state: RootState) => state.pregen);
+  const seededClient =
+    clientId && selected && String(selected.id) === String(clientId)
+      ? selected
+      : undefined;
   const {
     data: clientResponse,
     isLoading: isClientLoading,
@@ -66,7 +77,10 @@ export default function SampleCollection() {
     queryKey: ["pregen-client", clientId],
     queryFn: () => pregenApi.get(clientId!),
     select: (response) => response.data,
-    enabled: Boolean(clientId),
+    enabled: Boolean(clientId) && (!isWorkflowChild || !seededClient),
+    initialData: seededClient
+      ? ({ data: seededClient } as Awaited<ReturnType<typeof pregenApi.get>>)
+      : undefined,
   });
   const [formData, setFormData] = useState<FormData>({
     sampleType: "",
@@ -340,38 +354,44 @@ export default function SampleCollection() {
   // until the Pregen Technical team has filled the sample collection details.
   if (isPregenUser && !hasSampleCollection) {
     return (
-      <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
-        {/* Breadcrumb */}
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink asChild>
-                <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage className="text-xs sm:text-sm">Sample Collection</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
+      <div className={isWorkflowChild ? "space-y-4 sm:space-y-6" : "min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in"}>
+        {!isWorkflowChild && (
+          <>
+            {/* Breadcrumb */}
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink asChild>
+                    <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  <BreadcrumbPage className="text-xs sm:text-sm">Sample Collection</BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
 
-        {/* Header */}
-        <div className="flex items-start sm:items-center gap-3 sm:gap-4">
-          <Link to={getStagePath("detailed-medical-history", clientId)}>
-            <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
-              <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
-            </Button>
-          </Link>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
-              Sample Collection Details
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
-              Genetic Counseling Workflow - Step 4 of 5
-            </p>
-          </div>
-        </div>
+            {/* Header */}
+            <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+              <Link to={getStagePath("detailed-medical-history", clientId)}>
+                <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+                  <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
+                </Button>
+              </Link>
+              <div className="flex-1 min-w-0">
+                <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
+                  Sample Collection Details
+                </h1>
+                <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+                  Genetic Counseling Workflow - Step 4 of 5
+                </p>
+              </div>
+            </div>
+
+            <PregenWorkflowTabs activeStage="sample-collection" clientId={clientId} client={clientResponse} />
+          </>
+        )}
 
         {/* Info Card */}
         <div className="mx-auto flex items-center justify-center min-h-[300px] sm:min-h-[400px]">
@@ -443,58 +463,64 @@ export default function SampleCollection() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
-      {/* Breadcrumb */}
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="text-xs sm:text-sm">Sample Collection</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+    <div className={isWorkflowChild ? "space-y-4 sm:space-y-6" : "min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in"}>
+      {!isWorkflowChild && (
+        <>
+          {/* Breadcrumb */}
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink asChild>
+                  <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage className="text-xs sm:text-sm">Sample Collection</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
 
-      {/* Header */}
-      <div className="flex items-start sm:items-center gap-3 sm:gap-4">
-        <Link to={getStagePath("detailed-medical-history", clientId)}>
-          <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
-            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
-          </Button>
-        </Link>
-        <div className="flex-1 min-w-0">
-          <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
-            Sample Collection Details
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
-            Genetic Counseling Workflow - Step 4 of 5
-          </p>
-        </div>
-        {isViewOnly && (
-          <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-0.5 sm:py-1 bg-muted rounded-md shrink-0">
-            <Eye className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
-            <span className="text-xs sm:text-sm text-muted-foreground font-medium">View Only</span>
-          </div>
-        )}
-        {(() => {
-          // Don't show right arrow for PREGEN users when status is "Completed"
-          if (isPregenUser && clientResponse?.status === "Report Generated") {
-            return null;
-          }
-          const nextStage = getNextCompletedStage("sample-collection", clientResponse?.enrollment_step);
-          return nextStage ? (
-            <Link to={getStagePath(nextStage, clientId)}>
+          {/* Header */}
+          <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+            <Link to={getStagePath("detailed-medical-history", clientId)}>
               <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
-                <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
+                <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
             </Link>
-          ) : null;
-        })()}
-      </div>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
+                Sample Collection Details
+              </h1>
+              <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+                Genetic Counseling Workflow - Step 4 of 5
+              </p>
+            </div>
+            {isViewOnly && (
+              <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-0.5 sm:py-1 bg-muted rounded-md shrink-0">
+                <Eye className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
+                <span className="text-xs sm:text-sm text-muted-foreground font-medium">View Only</span>
+              </div>
+            )}
+            {(() => {
+              // Don't show right arrow for PREGEN users when status is "Completed"
+              if (isPregenUser && clientResponse?.status === "Report Generated") {
+                return null;
+              }
+              const nextStage = getNextCompletedStage("sample-collection", clientResponse?.enrollment_step);
+              return nextStage ? (
+                <Link to={getStagePath(nextStage, clientId)}>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+                    <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </Button>
+                </Link>
+              ) : null;
+            })()}
+          </div>
+
+          <PregenWorkflowTabs activeStage="sample-collection" clientId={clientId} client={clientResponse} />
+        </>
+      )}
 
       {/* Form */}
       <Card className="mx-auto">

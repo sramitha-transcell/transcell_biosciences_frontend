@@ -16,7 +16,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { sendOTP, verifyOTP, login } from "@/redux/Action/action";
 import type { AppDispatch } from "@/redux/store";
 import type { RootState } from "@/redux/Reducer/root-reducer";
-import babyImg from "@/assets/baby.jpg";
+import babyImg from "@/assets/login_img.jpeg";
 
 const LoginMethod = () => {
   const navigate = useNavigate();

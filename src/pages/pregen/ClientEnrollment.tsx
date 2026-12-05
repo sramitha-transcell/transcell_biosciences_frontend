@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, User, Phone, Mail, Calendar, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,6 +30,7 @@ import type {
   PregenAddress,
 } from "@/services/types";
 import { getStagePath } from "./workflowConfig";
+import { PregenWorkflowTabs } from "./PregenWorkflowTabs";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
 import {
@@ -97,12 +98,16 @@ const formatPhone = (value?: string) => {
 
 export default function ClientEnrollment() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isStandaloneEdit = location.pathname.endsWith("/edit");
+  const isWorkflowChild = location.pathname.startsWith("/pregen/workflow/");
+  const { id: routeId } = useParams<{ id: string }>();
   const dispatch = useDispatch<AppDispatch>();
   const { selected, selectedId, detailsLoading, error: pregenError } = useSelector(
     (state: RootState) => state.pregen
   );
   const [searchParams] = useSearchParams();
-  const clientId = searchParams.get("id");
+  const clientId = routeId || searchParams.get("id");
   const isEditing = Boolean(clientId);
 
   const [formData, setFormData] = useState<FormData>(DEFAULT_FORM);
@@ -118,14 +123,13 @@ export default function ClientEnrollment() {
 
   useEffect(() => {
     if (clientId) {
-      dispatch(getPregenClient(clientId));
+      if (!isWorkflowChild || !clientResponse) {
+        dispatch(getPregenClient(clientId));
+      }
     } else {
       dispatch(clearSelectedPregenClient());
     }
-    return () => {
-      dispatch(clearSelectedPregenClient());
-    };
-  }, [dispatch, clientId]);
+  }, [dispatch, clientId, isWorkflowChild, clientResponse]);
 
   useEffect(() => {
     if (!clientResponse) return;
@@ -322,36 +326,44 @@ export default function ClientEnrollment() {
   }
 
   return (
-    <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <Link to="/pregen">Pregen / TransGENID</Link>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>Client Enrollment</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+    <div className={isWorkflowChild ? "space-y-4 sm:space-y-6" : "min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in"}>
+      {!isWorkflowChild && (
+        <>
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink asChild>
+                  <Link to="/pregen">Pregen / TransGENID</Link>
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>Client Enrollment</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
 
-      <div className="flex items-center gap-4">
-        <Link to="/pregen">
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
-            Client Enrollment
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Genetic Counseling Workflow - Step 1 of 7
-          </p>
-        </div>
-      </div>
+          <div className="flex items-center gap-4">
+            <Link to="/pregen">
+              <Button variant="ghost" size="icon">
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+            </Link>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+                Client Enrollment
+              </h1>
+              <p className="text-sm text-muted-foreground mt-1">
+                Genetic Counseling Workflow - Step 1 of 7
+              </p>
+            </div>
+          </div>
+
+          {!isStandaloneEdit && (
+            <PregenWorkflowTabs activeStage="enrollment" clientId={clientId} client={clientResponse} />
+          )}
+        </>
+      )}
 
       <Card className="mx-auto">
         <CardHeader>

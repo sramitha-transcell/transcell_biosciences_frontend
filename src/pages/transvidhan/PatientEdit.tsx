@@ -5,14 +5,6 @@ import type { AppDispatch, RootState } from "@/redux/store";
 import { getTransvidanCase, updateTransvidanCase } from "@/redux/Action/action";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 import PatientEditForm from "./PatientEditForm";
 
 export default function PatientEdit() {
@@ -42,28 +34,17 @@ export default function PatientEdit() {
   };
 
   return (
-    <div className="min-h-screen p-4 lg:p-8 space-y-6 animate-fade-in">
-      {/* Breadcrumb */}
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink href="/transvidhan">TransVidhan</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>Edit Patient Details</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-
+    <div className="min-h-[calc(100vh-4rem)] flex flex-col p-3 sm:p-4 lg:p-6 space-y-4 animate-fade-in">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="outline" size="icon" onClick={() => navigate(`/transvidhan`)}>
+      <div className="flex items-center gap-3 sm:gap-4">
+        <Button variant="outline" size="icon" onClick={() => navigate(`/transvidhan`)} className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Edit Patient Details</h1>
-          <p className="text-sm text-muted-foreground mt-1">Case ID: {id}</p>
+          <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">Edit Patient Details</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+            Update patient information for HSCT personalization
+          </p>
         </div>
       </div>
 

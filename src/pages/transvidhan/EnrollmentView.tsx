@@ -9,14 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
-import {
   Dialog,
   DialogContent,
   DialogHeader,
@@ -24,7 +16,6 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/components/ui/dialog";
-import InformedConsentForm from "@/components/InformedConsentForm";
 import { AddressDisplay } from "@/components/AddressDisplay";
 import { useEffect, useState } from "react";
 import { Label } from "@/components/ui/label";
@@ -33,6 +24,7 @@ import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "@/redux/store";
 import { getEnrollmentCase, assignEnrollmentService } from "@/redux/Action/action";
 import { toast } from "sonner";
+import { SideTabsLayout } from "@/components/SideTabsLayout";
 
 export default function EnrollmentView() {
   const { id } = useParams();
@@ -47,6 +39,16 @@ export default function EnrollmentView() {
   const [isAssigning, setIsAssigning] = useState(false);
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("patient");
+
+  const sectionTabs = [
+    { id: "patient", label: "Patient Details", icon: User },
+    { id: "hospital", label: "Hospital & Doctor", icon: Building2 },
+    { id: "attendant", label: "Attendant Details", icon: UserCheck },
+    { id: "medical", label: "Medical Information", icon: Activity },
+    { id: "donor", label: "Donor Details", icon: BadgeCheck },
+    { id: "part-b", label: "Part B - Additional", icon: ClipboardEdit },
+  ];
 
   useEffect(() => {
     if (id) {
@@ -70,7 +72,7 @@ export default function EnrollmentView() {
       <div className="min-h-screen p-3 sm:p-4 lg:p-8">
         <div className="text-center py-8 sm:py-12">
           <p className="text-red-600 mb-4 text-sm sm:text-base">{error || "Case not found"}</p>
-          <Button onClick={() => navigate("/transvidhan")} size="sm">
+          <Button onClick={() => navigate("/transvidhan/enrollments")} size="sm">
             Back to Cases
           </Button>
         </div>
@@ -135,19 +137,6 @@ export default function EnrollmentView() {
 
   return (
     <div className="min-h-screen p-3 sm:p-4 lg:p-8 flex flex-col gap-4 sm:gap-6 bg-slate-50/50">
-      {/* Breadcrumb */}
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink href="/transvidhan" className="text-xs sm:text-sm">TransVidhan</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="text-xs sm:text-sm">View Patient Details</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-
       {/* Header */}
       <div className="sticky top-0 z-50 -mx-3 sm:-mx-4 lg:-mx-8 px-3 sm:px-4 lg:px-8 py-2 bg-slate-50/95 backdrop-blur-md border-b">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 bg-white p-3 sm:p-4 rounded-lg shadow-sm border">
@@ -155,7 +144,7 @@ export default function EnrollmentView() {
           <Button 
             variant="outline" 
             size="icon" 
-            onClick={() => navigate("/transvidhan")}
+            onClick={() => navigate("/transvidhan/enrollments")}
             className="border-slate-200 h-8 w-8 sm:h-10 sm:w-10 shrink-0"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -193,7 +182,9 @@ export default function EnrollmentView() {
       </div>
       </div>
 
+      <SideTabsLayout tabs={sectionTabs} activeTab={activeTab} onTabChange={setActiveTab}>
       {/* Patient Details */}
+      {activeTab === "patient" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-gradient-to-r from-blue-50 to-blue-50 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 sm:gap-3 text-blue-700 text-sm sm:text-base lg:text-lg">
@@ -265,8 +256,10 @@ export default function EnrollmentView() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Hospital & Doctor Details */}
+      {activeTab === "hospital" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-sky-500/5 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 sm:gap-3 text-sky-700 text-sm sm:text-base lg:text-lg">
@@ -310,15 +303,17 @@ export default function EnrollmentView() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Attendant Details */}
+      {activeTab === "attendant" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-fuchsia-500/5 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 sm:gap-3 text-fuchsia-700 text-sm sm:text-base lg:text-lg">
             <div className="p-1 sm:p-1.5 bg-fuchsia-100 rounded-lg">
               <UserCheck className="h-4 w-4 sm:h-5 sm:w-5 text-fuchsia-600" />
             </div>
-            <span>Attendant Details</span>
+            <span>Attendant Details1</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="p-3 sm:p-4 lg:p-6">
@@ -338,8 +333,10 @@ export default function EnrollmentView() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Medical Information */}
+      {activeTab === "medical" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-amber-500/5 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 text-amber-600 text-sm sm:text-base lg:text-lg">
@@ -390,8 +387,10 @@ export default function EnrollmentView() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Donor Details */}
+      {activeTab === "donor" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-emerald-500/5 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 text-emerald-600 text-sm sm:text-base lg:text-lg">
@@ -440,8 +439,10 @@ export default function EnrollmentView() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Part B - Additional Details */}
+      {activeTab === "part-b" && (
       <Card className="border-0 shadow-sm">
         <CardHeader className="bg-indigo-500/5 border-b p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 text-indigo-600 text-sm sm:text-base lg:text-lg">
@@ -542,6 +543,8 @@ export default function EnrollmentView() {
           </div>
         </CardContent>
       </Card>
+      )}
+      </SideTabsLayout>
 
       {/* Assign Service Modal */}
       <Dialog open={isAssignModalOpen} onOpenChange={setIsAssignModalOpen}>
@@ -648,12 +651,6 @@ export default function EnrollmentView() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {/* Informed Consent Form */}
-      <div className="space-y-3 sm:space-y-4">
-        <h2 className="text-base sm:text-lg lg:text-xl font-semibold text-foreground">Consent Form</h2>
-        <InformedConsentForm patientData={patientData} isViewMode={false} />
-      </div>
     </div>
   );
 }

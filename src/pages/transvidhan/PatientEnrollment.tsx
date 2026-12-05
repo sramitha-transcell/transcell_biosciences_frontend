@@ -13,7 +13,11 @@ import {
   Users,
   Building2,
   FileText,
+  UserCheck,
+  Activity,
+  ClipboardEdit,
 } from "lucide-react";
+import { SideTabsLayout } from "@/components/SideTabsLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -22,14 +26,6 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 import { AddressInput } from "@/components/AddressInput";
 import { addressToFormFields, formFieldsToAddress, parseStringAddress } from "@/lib/addressUtils";
 import { toast } from "sonner";
@@ -70,6 +66,7 @@ export default function PatientEnrollment({
   const navigate = useNavigate();
   const { id: caseId } = useParams<{ id: string }>();
   const dispatch = useDispatch<AppDispatch>();
+  const [activeTab, setActiveTab] = useState("patient");
   const { selected: existingCase, detailsLoading } = useSelector(
     (state: RootState) => state.enrollment
   );
@@ -535,7 +532,7 @@ export default function PatientEnrollment({
     }
     // Addresses and pickup fields are fully optional – no required checks
     
-    if (!termsAccepted) {
+    if (!isEditMode && !termsAccepted) {
         newErrors.terms = "You must accept the terms and conditions.";
     }
 
@@ -910,26 +907,22 @@ export default function PatientEnrollment({
     }
   };
 
-  return (
-    <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
-      {/* Breadcrumb */}
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <Link to="/transvidhan" className="text-xs sm:text-sm">TransVidhan</Link>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="text-xs sm:text-sm">Patient Enrollment</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+  const isMandatoryComplete =
+    Boolean(formData.patientFirstName?.trim()) &&
+    Boolean(formData.patientLastName?.trim()) &&
+    /^\d{10}$/.test(formData.patientContact || "") &&
+    Boolean(formData.patientGender) &&
+    /^\d+$/.test((formData.patientAge || "").trim()) &&
+    parseInt((formData.patientAge || "").trim(), 10) >= 0 &&
+    parseInt((formData.patientAge || "").trim(), 10) <= 150 &&
+    Boolean(formData.transplantType) &&
+    (isEditMode || termsAccepted);
 
+  return (
+    <div className="min-h-[calc(100vh-4rem)] flex flex-col bg-background p-3 sm:p-4 lg:p-6 space-y-4 animate-fade-in">
       {/* Header */}
       <div className="flex items-start sm:items-center gap-3 sm:gap-4">
-        <Link to="/transvidhan">
+        <Link to="/transvidhan/enrollments">
           <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
             <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
           </Button>
@@ -945,16 +938,31 @@ export default function PatientEnrollment({
       </div>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="mx-auto space-y-4 sm:space-y-6">
+      <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between gap-4">
+        <SideTabsLayout
+          tabs={[
+            { id: "patient", label: "Patient Details", icon: User },
+            ...(formData.transplantType === "allogenic" ? [{ id: "donor", label: "Donor Details", icon: Users }] : []),
+            { id: "hospital", label: "Hospital & Doctor", icon: Building2 },
+            { id: "attendant", label: "Attendant Details", icon: UserCheck },
+            { id: "medical", label: "Medical Information", icon: Activity },
+            { id: "part-b", label: "Part B - Additional", icon: ClipboardEdit },
+          ]}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+        >
         {/* Patient Details */}
-        <Card>
-          <CardHeader className="p-4 sm:p-6">
-            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-              <User className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
-              Patient Details
+        <div className={activeTab === "patient" ? "" : "hidden"}>
+        <Card className="border-0 shadow-sm">
+          <CardHeader className="bg-gradient-to-r from-blue-50 to-blue-50 border-b p-3 sm:p-4 lg:p-6">
+            <CardTitle className="flex items-center gap-2 sm:gap-3 text-blue-700 text-sm sm:text-base lg:text-lg">
+              <div className="p-1 sm:p-1.5 bg-blue-100 rounded-lg">
+                <User className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600" />
+              </div>
+              <span>Patient Details</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               <div className="space-y-2">
                 <Label htmlFor="patientFirstName">
@@ -1178,15 +1186,19 @@ export default function PatientEnrollment({
         </Card>
 
         {/* Donor Details — shown only for Allogenic transplant */}
+        </div>
         {formData.transplantType === "allogenic" && (
-        <Card>
-          <CardHeader className="p-4 sm:p-6">
-            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-              <Users className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
-              Donor Details
+        <div className={activeTab === "donor" ? "" : "hidden"}>
+        <Card className="border-0 shadow-sm">
+          <CardHeader className="bg-emerald-500/5 border-b p-3 sm:p-4 lg:p-6">
+            <CardTitle className="flex items-center gap-2 sm:gap-3 text-emerald-600 text-sm sm:text-base lg:text-lg">
+              <div className="p-1 sm:p-1.5 bg-emerald-100 rounded-lg">
+                <Users className="h-4 w-4 sm:h-5 sm:w-5 text-emerald-600" />
+              </div>
+              <span>Donor Details</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
             <div className="space-y-2">
               <Label htmlFor="donorName">
                 Donor Name
@@ -1338,17 +1350,21 @@ export default function PatientEnrollment({
             </div>
           </CardContent>
         </Card>
+        </div>
         )}
 
         {/* Hospital & Doctor Details */}
-        <Card>
-          <CardHeader className="p-4 sm:p-6">
-            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-              <Building2 className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
-              Hospital & Doctor Details
+        <div className={activeTab === "hospital" ? "" : "hidden"}>
+        <Card className="border-0 shadow-sm">
+          <CardHeader className="bg-sky-500/5 border-b p-3 sm:p-4 lg:p-6">
+            <CardTitle className="flex items-center gap-2 sm:gap-3 text-sky-700 text-sm sm:text-base lg:text-lg">
+              <div className="p-1 sm:p-1.5 bg-sky-100 rounded-lg">
+                <Building2 className="h-4 w-4 sm:h-5 sm:w-5 text-sky-600" />
+              </div>
+              <span>Hospital & Doctor Details</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
             <div className="space-y-2">
               <Label htmlFor="doctorName">
               Doctor's Name
@@ -1450,14 +1466,18 @@ export default function PatientEnrollment({
         */}
 
         {/* Patient Attendant Details */}
-        <Card>
-          <CardHeader className="p-4 sm:p-6">
-            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-              <Users className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
-              Patient Attendant Details
+        </div>
+        <div className={activeTab === "attendant" ? "" : "hidden"}>
+        <Card className="border-0 shadow-sm">
+          <CardHeader className="bg-fuchsia-500/5 border-b p-3 sm:p-4 lg:p-6">
+            <CardTitle className="flex items-center gap-2 sm:gap-3 text-fuchsia-700 text-sm sm:text-base lg:text-lg">
+              <div className="p-1 sm:p-1.5 bg-fuchsia-100 rounded-lg">
+                <UserCheck className="h-4 w-4 sm:h-5 sm:w-5 text-fuchsia-600" />
+              </div>
+              <span>Patient Attendant Details</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
             <div className="space-y-2">
               <Label htmlFor="attendantName">
                 Attendant Name
@@ -1527,14 +1547,16 @@ export default function PatientEnrollment({
         </Card>
 
         {/* Medical Information */}
-        <Card>
-          <CardHeader className="p-4 sm:p-6">
-            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-              <FileText className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
-              Medical Information
+        </div>
+        <div className={activeTab === "medical" ? "" : "hidden"}>
+        <Card className="border-0 shadow-sm">
+          <CardHeader className="bg-amber-500/5 border-b p-3 sm:p-4 lg:p-6">
+            <CardTitle className="flex items-center gap-2 text-amber-600 text-sm sm:text-base lg:text-lg">
+              <Activity className="h-4 w-4 sm:h-5 sm:w-5" />
+              <span>Medical Information</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
             <div className="space-y-2">
               <Label htmlFor="patientCondition">
                 Condition of the Patient
@@ -1656,14 +1678,16 @@ export default function PatientEnrollment({
         </Card>
 
         {/* Part B - Additional Details */}
-        <Card>
-          <CardHeader className="p-4 sm:p-6">
-            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-              <Building2 className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+        </div>
+        <div className={activeTab === "part-b" ? "" : "hidden"}>
+        <Card className="border-0 shadow-sm">
+          <CardHeader className="bg-indigo-500/5 border-b p-3 sm:p-4 lg:p-6">
+            <CardTitle className="flex items-center gap-2 text-indigo-600 text-sm sm:text-base lg:text-lg">
+              <ClipboardEdit className="h-4 w-4 sm:h-5 sm:w-5" />
               <span className="truncate">Part B - Additional Doctor & Hospital Details</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
             <div className="space-y-2">
               <Label htmlFor="partBDoctorName">
                 Doctor Name
@@ -1854,48 +1878,55 @@ export default function PatientEnrollment({
             )}
           </CardContent>
         </Card>
+        </div>
+        </SideTabsLayout>
 
-        {/* Terms and Conditions */}
-        <Card>
-          <CardContent className="p-4 sm:p-6">
-            <div className="flex items-start space-x-2 sm:space-x-3 p-3 sm:p-4 border rounded-lg bg-muted/50">
-              <Checkbox
-                id="terms"
-                checked={termsAccepted}
-                onCheckedChange={(checked) => {
-                  setTermsAccepted(checked as boolean);
-                  clearError("terms");
-                }}
-              />
-              <div className="space-y-1">
-                <Label
-                  htmlFor="terms"
-                  className="text-sm font-medium leading-none cursor-pointer peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                >
-                  I accept the terms and conditions{" "}
-                  <span className="text-red-500">*</span>
-                </Label>
-                <p className="text-xs text-muted-foreground">
-                  I hereby declare that all the information provided above is
-                  true and accurate to the best of my knowledge. I consent to
-                  the processing of this data for medical treatment purposes.
-                </p>
+        {/* Fixed Bottom Action Bar */}
+        <div className="sticky bottom-0 z-30 -mx-3 sm:-mx-4 lg:-mx-6 -mb-3 sm:-mb-4 lg:-mb-6 mt-auto border-t bg-background/95 backdrop-blur px-3 sm:px-4 lg:px-6 py-3">
+          <div className={`flex flex-col sm:flex-row sm:items-center gap-3 ${isEditMode ? "justify-end" : "justify-between"}`}>
+            {!isEditMode && (
+            <div className="flex-1 min-w-0">
+              <div className="flex items-start space-x-2 sm:space-x-3">
+                <Checkbox
+                  id="terms"
+                  checked={termsAccepted}
+                  onCheckedChange={(checked) => {
+                    setTermsAccepted(checked as boolean);
+                    clearError("terms");
+                  }}
+                  className="mt-0.5"
+                />
+                <div className="space-y-0.5">
+                  <Label
+                    htmlFor="terms"
+                    className="text-xs sm:text-sm font-medium leading-none cursor-pointer peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                  >
+                    I accept the terms and conditions{" "}
+                    <span className="text-red-500">*</span>
+                  </Label>
+                  <p className="text-[11px] sm:text-xs text-muted-foreground">
+                    I hereby declare that all the information provided above is
+                    true and accurate to the best of my knowledge. I consent to
+                    the processing of this data for medical treatment purposes.
+                  </p>
+                </div>
               </div>
+              {errors.terms && (
+                <p className="text-xs text-red-500 mt-1">
+                  {errors.terms}
+                </p>
+              )}
             </div>
-            {errors.terms && (
-              <p className="text-xs sm:text-sm text-red-500 mt-1">
-                {errors.terms}
-              </p>
             )}
-
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-3 sm:pt-4 border-t mt-4 sm:mt-6">
-              <Button type="submit" className="w-full sm:flex-1 h-9 sm:h-10 text-sm">
-                Enroll Patient & Continue
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+            <Button
+              type="submit"
+              disabled={!isMandatoryComplete}
+              className="w-full sm:w-64 h-10 text-sm shrink-0"
+            >
+              {isEditMode ? "Update Patient" : "Enroll Patient & Continue"}
+            </Button>
+          </div>
+        </div>
       </form>
     </div>
   );
