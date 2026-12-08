@@ -1065,7 +1065,7 @@ export default function ClientAgreementForm() {
       // Navigate back to workflow at the Documents section - after saving agreement, go to Documents section
       // Add a small delay to ensure data is properly saved before navigation
       setTimeout(() => {
-        navigate(`/scellcare/workflow/${id}?section=${encodeURIComponent("Documents")}`);
+        navigate(`/scellcare/workflow/${id}/signed-agreement`);
       }, 500);
     } catch (error: any) {
       const errorMessage = error?.message || "Failed to save agreement. Please try again.";

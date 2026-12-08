@@ -75,6 +75,8 @@ const getStatusBadgeClasses = (status?: string) => {
       return "bg-pink-100 text-pink-800 border border-pink-200";
     case "sample collection":
       return "bg-emerald-100 text-emerald-800 border border-emerald-200";
+    case "signed client agreement":
+      return "bg-teal-100 text-teal-800 border border-teal-200";
     case "technical processing":
       return "bg-sky-100 text-sky-800 border border-sky-200";
     case "generated pdf":
@@ -113,6 +115,7 @@ export default function ScellCare() {
     { value: "Documents", label: "Documents" },
     { value: "Paramedic Assignment", label: "Paramedic Assignment" },
     { value: "Sample Collection", label: "Sample Collection" },
+    { value: "Signed Client Agreement", label: "Signed Client Agreement" },
     { value: "Technical Processing", label: "Technical Processing" },
     { value: "Generated PDF", label: "Generated PDF" },
     { value: "Documents Pending", label: "Documents Pending" }

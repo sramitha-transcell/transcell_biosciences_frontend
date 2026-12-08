@@ -291,11 +291,13 @@ const TechnicalProcessingSection = () => {
                     <Input
                       value={kitboxNumber}
                       onChange={(e) => {
-                        setKitboxNumber(e.target.value);
+                        const alphanumericOnly = e.target.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 12);
+                        setKitboxNumber(alphanumericOnly);
                         clearError("kitboxNumber");
                       }}
                       disabled={canViewCompletedStages || isTechnicalViewMode}
-                      placeholder="Enter kitbox number"
+                      placeholder="Enter 12-digit alphanumeric kitbox number"
+                      maxLength={12}
                       className={`h-9 ${errors.kitboxNumber ? "border-red-500" : ""}`}
                     />
                     {errors.kitboxNumber && (
@@ -1105,9 +1107,15 @@ const TechnicalProcessingSection = () => {
                   <div className="space-y-2">
                     <Label className="font-semibold text-sm sm:text-base">Product Storage Plan <span className="text-red-500">*</span></Label>
                     <Input
-                      value={storagePlan}
+                      value={(() => {
+                        const pkg = String(packageType || (currentLead as any)?.payment_package || "").toLowerCase();
+                        if (pkg === "emerald") return "💎 Emerald";
+                        if (pkg === "sapphire") return "💠 Sapphire";
+                        if (pkg === "diamond") return "💎 Diamond";
+                        return storagePlan;
+                      })()}
                       disabled={true}
-                      placeholder="e.g., Life Time"
+                      placeholder="e.g., 💎 Emerald"
                       className={`h-9 ${errors.storagePlan ? "border-red-500" : ""}`}
                     />
                     {errors.storagePlan && (

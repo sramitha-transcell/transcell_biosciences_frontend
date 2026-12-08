@@ -53,6 +53,7 @@ export default function CreateLead() {
   const [selectedHospital, setSelectedHospital] = useState<string>("");
   const [showNewHospitalForm, setShowNewHospitalForm] = useState(false);
   const [isHospitalAdminCreated, setIsHospitalAdminCreated] = useState<boolean | null>(null);
+  const [hasInitialHospital, setHasInitialHospital] = useState(false);
   
   const [isSubmitting, setIsSubmitting] = useStateHook(false);
   const [isLoading, setIsLoading] = useState(!!id); // Loading if edit mode
@@ -248,6 +249,9 @@ export default function CreateLead() {
         const leadData = response.data;
 
         if (leadData) {
+          const initialHasHospital = Boolean(leadData.hospital_info?.name);
+          setHasInitialHospital(initialHasHospital);
+
           // Check if the hospital info exists and find if it's admin created
           let hospitalAdminStatus = false;
           let selectedHospitalId = "";
@@ -289,12 +293,12 @@ export default function CreateLead() {
             deliveryDueDate: leadData.delivery_due_date || "",
             hospitalInfo: {
               name: hospitalData?.hospital_name || leadData.hospital_info?.name || "",
-              streetNo: hospitalData?.hospital_address?.street_no || leadData.address?.street_no || "",
-              block: hospitalData?.hospital_address?.block || leadData.address?.block || "",
-              area: hospitalData?.hospital_address?.area || leadData.address?.area || "",
-              city: hospitalData?.hospital_address?.city || leadData.address?.city || "",
-              state: hospitalData?.hospital_address?.state || leadData.address?.state || "",
-              pincode: hospitalData?.hospital_address?.postal_code || leadData.address?.postal_code || "",
+              streetNo: hospitalData?.hospital_address?.street_no || leadData.hospital_info?.streetNo || leadData.hospital_info?.street_no || "",
+              block: hospitalData?.hospital_address?.block || leadData.hospital_info?.block || "",
+              area: hospitalData?.hospital_address?.area || leadData.hospital_info?.area || "",
+              city: hospitalData?.hospital_address?.city || leadData.hospital_info?.city || "",
+              state: hospitalData?.hospital_address?.state || leadData.hospital_info?.state || "",
+              pincode: hospitalData?.hospital_address?.postal_code || leadData.hospital_info?.pincode || leadData.hospital_info?.postal_code || "",
               phone: hospitalData?.hospital_primary_phone || leadData.hospital_info?.phone || "",
               email: hospitalData?.hospital_email || leadData.hospital_info?.email || "",
             },
@@ -318,6 +322,20 @@ export default function CreateLead() {
 
     fetchLeadData();
   }, [id, dispatch, navigate]);
+
+  // Sync selectedHospital once hospitalList finishes loading in edit mode
+  useEffect(() => {
+    if (!id || selectedHospital || showNewHospitalForm || !formData.hospitalInfo.name || !hospitalList?.length) {
+      return;
+    }
+    const matchingHospital = hospitalList.find(
+      (h: any) => h.hospital_name === formData.hospitalInfo.name
+    );
+    if (matchingHospital) {
+      setSelectedHospital(String(matchingHospital.id));
+      setIsHospitalAdminCreated(matchingHospital.isAdminCreated || false);
+    }
+  }, [id, hospitalList, formData.hospitalInfo.name, selectedHospital, showNewHospitalForm]);
 
   // Validation functions
   const validateEmail = (email: string) => {
@@ -490,6 +508,17 @@ export default function CreateLead() {
     try {
       const trimmedClientUniqueId = formData.clientUniqueId.trim();
       const trimmedLeadUniqueId = formData.leadUniqueId.trim();
+      const hasHospitalInfo = Boolean(
+        formData.hospitalInfo.name?.trim() ||
+        formData.hospitalInfo.phone?.trim() ||
+        formData.hospitalInfo.email?.trim() ||
+        formData.hospitalInfo.streetNo?.trim() ||
+        formData.hospitalInfo.block?.trim() ||
+        formData.hospitalInfo.area?.trim() ||
+        formData.hospitalInfo.city?.trim() ||
+        formData.hospitalInfo.state?.trim() ||
+        formData.hospitalInfo.pincode?.trim()
+      );
 
       // Prepare payload according to backend schema
       const payload = {
@@ -511,7 +540,7 @@ export default function CreateLead() {
           postal_code: formData.pincode || undefined,
         } : undefined,
         delivery_due_date: formData.deliveryDueDate,
-        hospital_info: selectedHospital || showNewHospitalForm ? formData.hospitalInfo : undefined,
+        hospital_info: (selectedHospital || showNewHospitalForm || hasHospitalInfo) ? formData.hospitalInfo : undefined,
         lead_type: formData.leadType as 'in-person' | 'social-media' | 'referral' | 'other',
         tele_calling_required: formData.teleCallingRequired as 'yes' | 'no',
         is_direct_enrollment: formData.isDirectEnrollment,
@@ -1022,7 +1051,7 @@ export default function CreateLead() {
                 <Select 
                   value={selectedHospital} 
                   onValueChange={handleHospitalSelect}
-                  disabled={!!id && !isAdmin} // Disabled in edit mode for non-admin users
+                  disabled={!!id && !isAdmin && hasInitialHospital} // Allow non-admin users to add hospital details in edit mode if none existed initially
                 >
                   <SelectTrigger className={errors.hospitalName ? "border-red-500" : ""}>
                     <SelectValue placeholder="Search and select hospital..." />
@@ -1036,6 +1065,7 @@ export default function CreateLead() {
                         className="h-8"
                       />
                     </div>
+                    <SelectItem value="other">+ Create New Hospital</SelectItem>
                     {hospitalLoading && (
                       <SelectItem value="loading" disabled>Loading...</SelectItem>
                     )}
@@ -1051,7 +1081,6 @@ export default function CreateLead() {
                           {hospital.hospital_name}
                         </SelectItem>
                       ))}
-                    <SelectItem value="other">+ Create New Hospital</SelectItem>
                   </SelectContent>
                 </Select>
                 {errors.hospitalName && (

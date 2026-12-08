@@ -19,6 +19,7 @@ export const stageOrder = [
   "Documents",
   "Paramedic Assignment",
   "Sample Collection",
+  "Signed Client Agreement",
   "Technical Processing",
   "Generated PDF"
 ];
@@ -33,6 +34,7 @@ export type WorkflowTabKey =
   | "payment"
   | "documents"
   | "paramedic"
+  | "signed-agreement"
   | "sample-collection"
   | "technical-processing";
 
@@ -43,6 +45,7 @@ export const WORKFLOW_TABS: { key: WorkflowTabKey; label: string }[] = [
   { key: "documents", label: "Documents" },
   { key: "paramedic", label: "Paramedic Assignment" },
   { key: "sample-collection", label: "Sample Collection" },
+  { key: "signed-agreement", label: "Signed Client Agreement" },
   { key: "technical-processing", label: "Technical Processing" },
 ];
 
@@ -55,6 +58,7 @@ export const SECTION_STATUS_TO_TAB: Record<string, WorkflowTabKey> = {
   "Payment": "payment",
   "Documents": "documents",
   "Paramedic Assignment": "paramedic",
+  "Signed Client Agreement": "signed-agreement",
   "Sample Collection": "sample-collection",
   "Technical Processing": "technical-processing",
   "Generated PDF": "technical-processing",
@@ -320,7 +324,7 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
 
       const sampleData = (currentLead as any)?.sample_collection;
       const hasSampleData = !!sampleData && Object.values(sampleData).some((val) => val !== undefined && val !== null && val !== "");
-      // Sample Collection is at index 6, so completed when moved past it (stage >= 7, i.e., Technical Processing or later) OR if data exists
+      // Sample Collection is at index 6, so completed when moved past it (stage >= 7, i.e., Signed Client Agreement or later) OR if data exists
       setSampleCollectionCompleted(effectiveStage >= 7 || hasSampleData);
 
       const technicalProcessing = (currentLead as any)?.technical_processing || {};
@@ -330,8 +334,8 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
       const technicalReportLink = (currentLead as any)?.technical_report_link;
       const reportGeneratedFlag = currentStatus === "generated pdf" && Boolean(technicalReportLink);
       if (!technicalEditOverrideRef.current) {
-        // Technical Processing is at index 7, so completed when moved past it (stage >= 8, i.e., Generated PDF or later) OR if data/report exists
-        setTechnicalDataSaved(effectiveStage >= 8 || hasTechnicalData || reportGeneratedFlag);
+        // Technical Processing is at index 8, so completed when moved past it (stage >= 9, i.e., Generated PDF or later) OR if data/report exists
+        setTechnicalDataSaved(effectiveStage >= 9 || hasTechnicalData || reportGeneratedFlag);
       }
       setReportGenerated(reportGeneratedFlag);
 
@@ -466,22 +470,62 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
         setPartialAmount("10000");
       }
 
+const getHospitalNameFromLead = (lead: any): string =>
+  lead?.paramedic_details?.hospital_name ||
+  lead?.agreement_delivery_details?.hospital_name ||
+  lead?.hospital_info?.name ||
+  lead?.hospital_info?.hospital_name ||
+  "";
+
+const getHospitalLocationFromLead = (lead: any): string => {
+  if (lead?.paramedic_details?.hospital_location) {
+    return lead.paramedic_details.hospital_location;
+  }
+  if (lead?.agreement_delivery_details?.hospital_location) {
+    return lead.agreement_delivery_details.hospital_location;
+  }
+  const info = lead?.hospital_info;
+  if (!info) return "";
+  if (info.address || info.location) {
+    return info.address || info.location;
+  }
+  return [
+    info.streetNo || info.street_no,
+    info.block,
+    info.area,
+    info.city,
+    info.state,
+    info.pincode || info.postal_code,
+  ]
+    .filter(Boolean)
+    .join(", ");
+};
+
       // Paramedic data
       if (currentLead.paramedic_details) {
         setDeliveryDate(currentLead.paramedic_details.delivery_date ? new Date(currentLead.paramedic_details.delivery_date) : undefined );
-        setHospitalName(currentLead.paramedic_details.hospital_name || (currentLead.hospital_info as any)?.name || "");
+        setHospitalName(getHospitalNameFromLead(currentLead));
         setParamedicName(currentLead.paramedic_details.paramedic_name || "");
         setParamedicEmail(currentLead.paramedic_details.email || "");
         setContactNumber1(currentLead.paramedic_details.contact_number_1 || "");
         setContactNumber2(currentLead.paramedic_details.contact_number_2 || "");
         setSmsSent(currentLead.paramedic_details.sms_sent || false);
         setDoctorName(currentLead.paramedic_details.doctor_name || "");
-        setHospitalLocation(currentLead.paramedic_details.hospital_location || "");
+        setHospitalLocation(getHospitalLocationFromLead(currentLead));
         setKitboxNumber(currentLead.paramedic_details.kitbox_number || "");
         setTimeOfDelivery(currentLead.paramedic_details.time_of_delivery || "");
         setObstetricianName(currentLead.paramedic_details.obstetrician_name || "");
         setSampleDispatchMethod(currentLead.paramedic_details.sample_dispatch_method || "");
         setSampleDispatchDetails(currentLead.paramedic_details.sample_dispatch_details || "");
+      } else {
+        const prefilledHospitalName = getHospitalNameFromLead(currentLead);
+        const prefilledHospitalLocation = getHospitalLocationFromLead(currentLead);
+        if (prefilledHospitalName) {
+          setHospitalName((prev) => prev || prefilledHospitalName);
+        }
+        if (prefilledHospitalLocation) {
+          setHospitalLocation((prev) => prev || prefilledHospitalLocation);
+        }
       }
 
       // Sample collection data - with fallback to paramedic_details
@@ -647,10 +691,10 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
     return clientComplete && motherComplete && fatherComplete && deliveryComplete && healthComplete && signaturesComplete;
   })();
 
-  /** Open agreement editor: admin only after Documents stage; lead only until agreement is signed in Documents. */
+  /** Open agreement editor: admin after Sample Collection/Paramedic; lead once Sample Collection is completed until signed. */
   const canNavigateToAgreement =
     (isAdmin && normalizedLeadStageIndex >= PARAMEDIC_ASSIGNMENT_STAGE_INDEX) ||
-    (isScellcareLead && !agreementFullySignedOnLead && canEditDocuments);
+    (isScellcareLead && sampleCollectionCompleted && !agreementFullySignedOnLead);
 
   // Fetch lead data on mount and when section changes
   useEffect(() => {
@@ -1109,6 +1153,11 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
     },
   });
   const [documentsLocked, setDocumentsLocked] = useState(currentStageIndex > 3);
+  const signedAgreementCompleted = Boolean(
+    documents.clientAgreement.uploaded ||
+      agreementFullySignedOnLead ||
+      currentLead?.client_agreement_pdf_link
+  );
     // Update clientAgreement uploaded status when currentLead changes
     useEffect(() => {
       setDocuments((prev) => ({
@@ -1129,7 +1178,13 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
   const [deliveryDate, setDeliveryDate] = useState<Date | undefined>(
     currentLead?.paramedic_details?.delivery_date ? new Date(currentLead.paramedic_details.delivery_date) : undefined
   );
-  const [hospitalName, setHospitalName] = useState(currentLead?.paramedic_details?.hospital_name || (currentLead?.hospital_info as any)?.name || "");
+  const [hospitalName, setHospitalName] = useState(
+    currentLead?.paramedic_details?.hospital_name ||
+      (currentLead as any)?.agreement_delivery_details?.hospital_name ||
+      (currentLead?.hospital_info as any)?.name ||
+      (currentLead?.hospital_info as any)?.hospital_name ||
+      ""
+  );
   const [paramedicName, setParamedicName] = useState(currentLead?.paramedic_details?.paramedic_name || "");
   const [paramedicEmail, setParamedicEmail] = useState(currentLead?.paramedic_details?.email || "");
   const [contactNumber1, setContactNumber1] = useState(currentLead?.paramedic_details?.contact_number_1 || "");
@@ -1139,7 +1194,22 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
   
   // New paramedic fields
   const [doctorName, setDoctorName] = useState(currentLead?.paramedic_details?.doctor_name || "");
-  const [hospitalLocation, setHospitalLocation] = useState(currentLead?.paramedic_details?.hospital_location || "");
+  const [hospitalLocation, setHospitalLocation] = useState(
+    currentLead?.paramedic_details?.hospital_location ||
+      (currentLead as any)?.agreement_delivery_details?.hospital_location ||
+      (currentLead?.hospital_info as any)?.address ||
+      (currentLead?.hospital_info as any)?.location ||
+      [
+        (currentLead?.hospital_info as any)?.streetNo || (currentLead?.hospital_info as any)?.street_no,
+        (currentLead?.hospital_info as any)?.block,
+        (currentLead?.hospital_info as any)?.area,
+        (currentLead?.hospital_info as any)?.city,
+        (currentLead?.hospital_info as any)?.state,
+        (currentLead?.hospital_info as any)?.pincode || (currentLead?.hospital_info as any)?.postal_code,
+      ]
+        .filter(Boolean)
+        .join(", ")
+  );
   const [kitboxNumber, setKitboxNumber] = useState(currentLead?.paramedic_details?.kitbox_number || "");
   const [timeOfDelivery, setTimeOfDelivery] = useState(currentLead?.paramedic_details?.time_of_delivery || "");
   const [sampleDispatchMethod, setSampleDispatchMethod] = useState(currentLead?.paramedic_details?.sample_dispatch_method || "");
@@ -1920,17 +1990,16 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
     const newErrors: Record<string, string> = {};
     let allUploaded = true;
 
-    // Check each document
-    (Object.keys(documents) as Array<keyof typeof documents>).forEach(docKey => {
+    // Check required document uploads (Signed Client Agreement is handled in its own step after Paramedic Assignment)
+    (["aadhaarFather", "aadhaarMother", "photo"] as Array<keyof typeof documents>).forEach(docKey => {
         if (!documents[docKey].uploaded) {
             allUploaded = false;
-            // Generate a user-friendly error message
             const docLabel = docKey.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
             newErrors[docKey] = `${docLabel} is required. Please upload.`;
         }
     });
 
-    setErrors(newErrors); // Update errors state
+    setErrors(newErrors);
 
     if (!allUploaded) {
         toast.error("Please upload all required documents");
@@ -1938,37 +2007,6 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
     }
     
     try {
-      // Generate PDF before proceeding to paramedic assignment
-      if (!currentLead?.client_agreement_pdf_link) {
-        toast.info("Generating Client Agreement PDF...");
-        setIsGeneratingPDF(true); // Start loading animation
-        
-        try {
-          const pdfResult = await fileUploadApi.generateClientAgreementPDF(id!);
-          console.log("PDF generated successfully:", pdfResult);
-          
-          // Update the lead with the PDF link
-          console.log("Updating lead with PDF link:", pdfResult.link);
-          await (dispatch(updateScellcareLead(id!, { 
-            client_agreement_pdf_link: pdfResult.link 
-          })) as any);
-          
-          console.log("PDF link saved to database");
-          toast.success("Client Agreement PDF generated successfully. Scroll to top to download agreement.");
-          
-          // Refresh current lead data to show download button immediately
-          setCurrentLead(prev => ({
-            ...prev,
-            client_agreement_pdf_link: pdfResult.link
-          }));
-        } catch (pdfError: any) {
-          console.error("PDF generation error:", pdfError);
-          toast.error("PDF generation failed, but proceeding to paramedic assignment");
-        } finally {
-          setIsGeneratingPDF(false); // Stop loading animation
-        }
-      }
-
       await (dispatch(updateScellcareLead(id!, {
         status: "Paramedic Assignment",
         documents: {
@@ -1983,6 +2021,51 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
       toast.success("Proceeding to Paramedic Assignment");
     } catch (error: any) {
       toast.error(error?.message || "Failed to save documents");
+    }
+  };
+
+  const handleCompleteSignedAgreement = async () => {
+    if (!documents.clientAgreement.uploaded && !agreementFullySignedOnLead) {
+      setErrors((prev) => ({
+        ...prev,
+        clientAgreement: "Signed Client Agreement is required. Please sign the agreement.",
+      }));
+      toast.error("Please complete and sign the client agreement");
+      return;
+    }
+
+    setIsGeneratingPDF(true);
+    try {
+      let pdfLink = currentLead?.client_agreement_pdf_link;
+      if (!pdfLink) {
+        toast.info("Generating Client Agreement PDF...");
+        const pdfResult = await fileUploadApi.generateClientAgreementPDF(id!);
+        pdfLink = pdfResult.link;
+      }
+
+      const updatePayload: any = {
+        status: "Technical Processing",
+        ...(pdfLink ? { client_agreement_pdf_link: pdfLink } : {}),
+      };
+
+      await (dispatch(updateScellcareLead(id!, updatePayload)) as any);
+      setCurrentLead((prev) =>
+        prev
+          ? {
+              ...prev,
+              ...updatePayload,
+            }
+          : prev
+      );
+      toast.success("Client Agreement verified. Proceeding to Technical Processing.");
+      if (isScellcareTechnical || isAdmin) {
+        navigateToTab("technical-processing");
+      }
+    } catch (pdfError: any) {
+      console.error("PDF generation error:", pdfError);
+      toast.error(pdfError?.message || "Failed to generate Client Agreement PDF");
+    } finally {
+      setIsGeneratingPDF(false);
     }
   };
 
@@ -2027,9 +2110,7 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
     if (!paramedicName.trim()) {
       newErrors.paramedicName = "Paramedic name is required";
     }
-    if (!paramedicEmail.trim()) {
-      newErrors.paramedicEmail = "Paramedic email is required";
-    } else if (!validateEmail(paramedicEmail)) {
+    if (paramedicEmail.trim() && !validateEmail(paramedicEmail)) {
       newErrors.paramedicEmail = "Enter a valid email address";
     }
     if (!contactNumber1.trim()) {
@@ -2041,17 +2122,13 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
     if (!hospitalName.trim()) {
       newErrors.hospitalName = "Hospital name is required";
     }
-    if (!hospitalLocation.trim()) {
-      newErrors.hospitalLocation = "Hospital location is required";
-    }
     if (!kitboxNumber.trim()) {
       newErrors.kitboxNumber = "Kitbox number is required";
+    } else if (!/^[a-zA-Z0-9]{12}$/.test(kitboxNumber.trim())) {
+      newErrors.kitboxNumber = "Kitbox number must be 12 alphanumeric characters";
     }
     if (!timeOfDelivery.trim()) {
       newErrors.timeOfDelivery = "Time of delivery is required";
-    }
-    if (!obstetricianName.trim()) {
-      newErrors.obstetricianName = "Obstetrician name is required";
     }
     if (!sampleDispatchMethod.trim()) {
       newErrors.sampleDispatchMethod = "Sample dispatch method is required";
@@ -2145,7 +2222,7 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
     
     try {
       const payload: any = {
-        status: "Technical Processing",
+        status: "Signed Client Agreement",
         sample_collection: {
           date_of_delivery: formatDateForApi(dateOfDelivery),
           time_of_delivery: timeOfDelivery,
@@ -2159,7 +2236,7 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
         },
       };
 
-      // Only include sample_collected_date_time when current status is "Paramedic Assignment"
+      // Only include sample_collected_date_time when current status is "Sample Collection"
       if (currentLead?.status === "Sample Collection") {
         payload.sample_collected_date_time = new Date().toISOString();
       }
@@ -2168,8 +2245,10 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
       
       setCurrentLead((prev) => (prev ? ({ ...prev, ...payload } as any) : prev));
       setSampleCollectionCompleted(true);
-      toast.success("Sample collection data saved. Mail sent to Technical & Sales Head. Proceeding to Technical Team Processing.");
-      if (isScellcareTechnical) {
+      toast.success("Sample collection data saved. Proceeding to Signed Client Agreement.");
+      if (isScellcareLead || isAdmin) {
+        navigateToTab("signed-agreement");
+      } else if (isScellcareTechnical && signedAgreementCompleted) {
         navigateToTab("technical-processing");
       }
     } catch (error: any) {
@@ -2318,6 +2397,8 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
     }
     if (!kitboxNumber.trim()) {
       newErrors.kitboxNumber = "Kitbox number is required";
+    } else if (!/^[a-zA-Z0-9]{12}$/.test(kitboxNumber.trim())) {
+      newErrors.kitboxNumber = "Kitbox number must be 12 alphanumeric characters";
     }
     if (!sampleStatus) {
       newErrors.sampleStatus = "Sample status (Accepted/Rejected) is required";
@@ -2976,6 +3057,22 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
     paramedicCompleted,
   ]);
 
+  const showSignedAgreementTab = useMemo(() => {
+    if (!currentLead) return false;
+    return Boolean(
+      (isScellcareLead && sampleCollectionCompleted) ||
+        (isAdmin && (sampleCollectionCompleted || signedAgreementCompleted)) ||
+        (canViewCompletedStages && signedAgreementCompleted)
+    );
+  }, [
+    currentLead,
+    isScellcareLead,
+    isAdmin,
+    sampleCollectionCompleted,
+    canViewCompletedStages,
+    signedAgreementCompleted,
+  ]);
+
   const showSampleCollectionTab = useMemo(() => {
     if (!currentLead) return false;
     return Boolean(
@@ -2995,7 +3092,7 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
   const showTechnicalProcessingTab = useMemo(() => {
     if (!currentLead) return false;
     return Boolean(
-      (isScellcareTechnical && sampleCollectionCompleted) ||
+      (isScellcareTechnical && sampleCollectionCompleted && signedAgreementCompleted) ||
         adminStageVisibility.technical ||
         (canViewCompletedStages && technicalDataSaved)
     );
@@ -3003,6 +3100,7 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
     currentLead,
     isScellcareTechnical,
     sampleCollectionCompleted,
+    signedAgreementCompleted,
     adminStageVisibility.technical,
     canViewCompletedStages,
     technicalDataSaved,
@@ -3015,6 +3113,7 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
       "payment": showPaymentTab,
       "documents": showDocumentsTab,
       "paramedic": showParamedicTab,
+      "signed-agreement": showSignedAgreementTab,
       "sample-collection": showSampleCollectionTab,
       "technical-processing": showTechnicalProcessingTab,
     };
@@ -3024,6 +3123,7 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
       "payment": paymentCompleted,
       "documents": documentsCompleted,
       "paramedic": paramedicCompleted,
+      "signed-agreement": signedAgreementCompleted,
       "sample-collection": sampleCollectionCompleted,
       "technical-processing": reportGenerated,
     };
@@ -3037,6 +3137,7 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
     showPaymentTab,
     showDocumentsTab,
     showParamedicTab,
+    showSignedAgreementTab,
     showSampleCollectionTab,
     showTechnicalProcessingTab,
     telecallingCompleted,
@@ -3044,6 +3145,7 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
     paymentCompleted,
     documentsCompleted,
     paramedicCompleted,
+    signedAgreementCompleted,
     sampleCollectionCompleted,
     reportGenerated,
   ]);
@@ -3396,6 +3498,8 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
     handleRemoveFile,
     handleProceedToParamedic,
     handleRegenerateAgreement,
+    handleCompleteSignedAgreement,
+    signedAgreementCompleted,
     handleProceedToSampleCollection,
     handleProceedToTechnicalTeam,
     handleBabyWeightChange,
@@ -3412,6 +3516,7 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
     showPaymentTab,
     showDocumentsTab,
     showParamedicTab,
+    showSignedAgreementTab,
     showSampleCollectionTab,
     showTechnicalProcessingTab,
     visibleTabs,

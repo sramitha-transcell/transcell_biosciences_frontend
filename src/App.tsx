@@ -19,6 +19,7 @@ import PackageSection from "./pages/scellcare/PackageSection";
 import PaymentSection from "./pages/scellcare/PaymentSection";
 import DocumentsSection from "./pages/scellcare/DocumentsSection";
 import ParamedicSection from "./pages/scellcare/ParamedicSection";
+import SignedClientAgreementSection from "./pages/scellcare/SignedClientAgreementSection";
 import SampleCollectionSection from "./pages/scellcare/SampleCollectionSection";
 import TechnicalProcessingSection from "./pages/scellcare/TechnicalProcessingSection";
 import Pregen from "./pages/Pregen";
@@ -204,6 +205,7 @@ const App = () => (
                   <Route path="documents" element={<DocumentsSection />} />
                   <Route path="paramedic" element={<ParamedicSection />} />
                   <Route path="sample-collection" element={<SampleCollectionSection />} />
+                  <Route path="signed-agreement" element={<SignedClientAgreementSection />} />
                   <Route path="technical-processing" element={<TechnicalProcessingSection />} />
                 </Route>
                 <Route

@@ -227,7 +227,7 @@ const ParamedicSection = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold text-sm sm:text-base">Paramedic Email <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Paramedic Email</Label>
                   <Input
                     type="email"
                     value={paramedicEmail}
@@ -304,7 +304,7 @@ const ParamedicSection = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold text-sm sm:text-base">Location of Hospital <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Location of Hospital</Label>
                   <Input
                     value={hospitalLocation}
                     onChange={(e) => {
@@ -325,12 +325,13 @@ const ParamedicSection = () => {
                   <Input
                     value={kitboxNumber}
                     onChange={(e) => {
-                      setKitboxNumber(e.target.value);
+                      const alphanumericOnly = e.target.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 12);
+                      setKitboxNumber(alphanumericOnly);
                       clearError("kitboxNumber");
                     }}
                     disabled={canViewCompletedStages || (paramedicCompleted && sampleCollectionCompleted)}
-                    placeholder="Enter 10-digit alphanumeric kitbox number"
-                    maxLength={10}
+                    placeholder="Enter 12-digit alphanumeric kitbox number"
+                    maxLength={12}
                     className={`h-9 ${errors.kitboxNumber ? "border-red-500" : ""}`}
                   />
                   {errors.kitboxNumber && (
@@ -339,7 +340,7 @@ const ParamedicSection = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold text-sm sm:text-base">Obstetrician Name <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Obstetrician Name</Label>
                   <Input
                     value={obstetricianName}
                     onChange={(e) => {
