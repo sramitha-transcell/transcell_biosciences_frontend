@@ -112,10 +112,9 @@ export default function ScellCare() {
     { value: "Sales Engagement", label: "Sales Engagement" },
     { value: "Package Approval", label: "Package Approval" },
     { value: "Payment", label: "Payment" },
-    { value: "Documents", label: "Documents" },
     { value: "Paramedic Assignment", label: "Paramedic Assignment" },
     { value: "Sample Collection", label: "Sample Collection" },
-    { value: "Signed Client Agreement", label: "Signed Client Agreement" },
+    { value: "Documents", label: "Documents" },
     { value: "Technical Processing", label: "Technical Processing" },
     { value: "Generated PDF", label: "Generated PDF" },
     { value: "Documents Pending", label: "Documents Pending" }

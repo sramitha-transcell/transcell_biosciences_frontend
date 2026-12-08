@@ -138,7 +138,7 @@ const ParamedicSection = () => {
   return (
     <>
       {/* Paramedic Assignment - Show only for SALES_EXECUTIVE when documents completed */}
-      {((isSalesExecutive && documentsCompleted) || adminStageVisibility.paramedic || (canViewCompletedStages && paramedicCompleted)) && (
+      {((isSalesExecutive && paymentCompleted) || adminStageVisibility.paramedic || (canViewCompletedStages && paramedicCompleted)) && (
         <Card ref={paramedicRef} className={(paramedicCompleted && sampleCollectionCompleted) ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

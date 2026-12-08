@@ -16,10 +16,9 @@ export const stageOrder = [
   "Sales Engagement",
   "Package Approval",
   "Payment",
-  "Documents",
   "Paramedic Assignment",
   "Sample Collection",
-  "Signed Client Agreement",
+  "Documents",
   "Technical Processing",
   "Generated PDF"
 ];
@@ -32,20 +31,18 @@ export type WorkflowTabKey =
   | "telecalling"
   | "package"
   | "payment"
-  | "documents"
   | "paramedic"
-  | "signed-agreement"
   | "sample-collection"
+  | "documents"
   | "technical-processing";
 
 export const WORKFLOW_TABS: { key: WorkflowTabKey; label: string }[] = [
   { key: "telecalling", label: "Telecalling & Sales" },
   { key: "package", label: "Package Approval" },
   { key: "payment", label: "Payment" },
-  { key: "documents", label: "Documents" },
   { key: "paramedic", label: "Paramedic Assignment" },
   { key: "sample-collection", label: "Sample Collection" },
-  { key: "signed-agreement", label: "Signed Client Agreement" },
+  { key: "documents", label: "Documents" },
   { key: "technical-processing", label: "Technical Processing" },
 ];
 
@@ -56,10 +53,10 @@ export const SECTION_STATUS_TO_TAB: Record<string, WorkflowTabKey> = {
   "Rejected": "telecalling",
   "Package Approval": "package",
   "Payment": "payment",
-  "Documents": "documents",
   "Paramedic Assignment": "paramedic",
-  "Signed Client Agreement": "signed-agreement",
   "Sample Collection": "sample-collection",
+  "Documents": "documents",
+  "Signed Client Agreement": "documents",
   "Technical Processing": "technical-processing",
   "Generated PDF": "technical-processing",
 };
@@ -315,17 +312,17 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
       setSalesEngagementCompleted(effectiveStage >= 2);
       // Package Approval is at index 2, so completed when moved past it (stage >= 3, i.e., Payment or later)
       setPackageCompleted(effectiveStage >= 3);
-      // Payment is at index 3, so completed when moved past it (stage >= 4, i.e., Documents or later)
+      // Payment is at index 3, so completed when moved past it (stage >= 4, i.e., Paramedic Assignment or later)
       setPaymentCompleted(effectiveStage >= 4);
-      // Documents is at index 4, so completed when moved past it (stage >= 5, i.e., Paramedic Assignment or later)
-      setDocumentsCompleted(effectiveStage >= 5);
-      // Paramedic Assignment is at index 5, so completed when moved past it (stage >= 6, i.e., Sample Collection or later)
-      setParamedicCompleted(effectiveStage >= 6);
+      // Paramedic Assignment is at index 4, so completed when moved past it (stage >= 5, i.e., Sample Collection or later)
+      setParamedicCompleted(effectiveStage >= 5);
 
       const sampleData = (currentLead as any)?.sample_collection;
       const hasSampleData = !!sampleData && Object.values(sampleData).some((val) => val !== undefined && val !== null && val !== "");
-      // Sample Collection is at index 6, so completed when moved past it (stage >= 7, i.e., Signed Client Agreement or later) OR if data exists
-      setSampleCollectionCompleted(effectiveStage >= 7 || hasSampleData);
+      // Sample Collection is at index 5, so completed when moved past it (stage >= 6, i.e., Documents or later) OR if data exists
+      setSampleCollectionCompleted(effectiveStage >= 6 || hasSampleData);
+      // Documents (with Signed Client Agreement) is at index 6, so completed when moved past it (stage >= 7, i.e., Technical Processing or later)
+      setDocumentsCompleted(effectiveStage >= 7);
 
       const technicalProcessing = (currentLead as any)?.technical_processing || {};
       const hasTechnicalData = Object.entries(technicalProcessing).some(([key, val]) => {
@@ -334,8 +331,8 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
       const technicalReportLink = (currentLead as any)?.technical_report_link;
       const reportGeneratedFlag = currentStatus === "generated pdf" && Boolean(technicalReportLink);
       if (!technicalEditOverrideRef.current) {
-        // Technical Processing is at index 8, so completed when moved past it (stage >= 9, i.e., Generated PDF or later) OR if data/report exists
-        setTechnicalDataSaved(effectiveStage >= 9 || hasTechnicalData || reportGeneratedFlag);
+        // Technical Processing is at index 7, so completed when moved past it (stage >= 8, i.e., Generated PDF or later) OR if data/report exists
+        setTechnicalDataSaved(effectiveStage >= 8 || hasTechnicalData || reportGeneratedFlag);
       }
       setReportGenerated(reportGeneratedFlag);
 
@@ -691,10 +688,10 @@ const getHospitalLocationFromLead = (lead: any): string => {
     return clientComplete && motherComplete && fatherComplete && deliveryComplete && healthComplete && signaturesComplete;
   })();
 
-  /** Open agreement editor: admin after Sample Collection/Paramedic; lead once Sample Collection is completed until signed. */
+  /** Open agreement editor: admin after Paramedic Assignment; lead while in Documents until signed. */
   const canNavigateToAgreement =
     (isAdmin && normalizedLeadStageIndex >= PARAMEDIC_ASSIGNMENT_STAGE_INDEX) ||
-    (isScellcareLead && sampleCollectionCompleted && !agreementFullySignedOnLead);
+    (isScellcareLead && !agreementFullySignedOnLead && canEditDocuments);
 
   // Fetch lead data on mount and when section changes
   useEffect(() => {
@@ -1517,19 +1514,19 @@ const getHospitalLocationFromLead = (lead: any): string => {
                   };
                   const leadStatus = (currentLead as any)?.status;
                   const leadStageIndex = stageOrder.indexOf(leadStatus);
-                  const documentsStageIndex = stageOrder.indexOf("Documents");
-                  const canMoveToDocuments =
-                    documentsStageIndex !== -1 && (leadStageIndex === -1 || leadStageIndex < documentsStageIndex);
+                  const paramedicStageIndex = stageOrder.indexOf("Paramedic Assignment");
+                  const canMoveToParamedic =
+                    paramedicStageIndex !== -1 && (leadStageIndex === -1 || leadStageIndex < paramedicStageIndex);
 
                   if (paymentType === "full") {
-                    // Full payment - set status to PAID and move to Documents
+                    // Full payment - set status to PAID and move to Paramedic Assignment
                     updatePayload.payment_status = "PAID";
                     updatePayload.remaining_amount = 0;
                     if (!isPayLaterDirectEnrollmentFlow) {
-                      updatePayload.status = "Documents";
+                      updatePayload.status = "Paramedic Assignment";
                     }
                   } else {
-                    // Partial payment - calculate remaining_amount and move to Documents
+                    // Partial payment - calculate remaining_amount and move to Paramedic Assignment
                     const partialAmountValue = overridePartialAmount ?? Number(partialAmount || 0);
                     const currentRemaining = (currentLead as any)?.remaining_amount;
                     
@@ -1549,20 +1546,19 @@ const getHospitalLocationFromLead = (lead: any): string => {
                       // Still has remaining amount
                       updatePayload.payment_status = "PARTIALLY_PAID";
                     }
-                    // Move to Documents only if lead isn't already in later stages.
-                    if (!isPayLaterDirectEnrollmentFlow && canMoveToDocuments) updatePayload.status = "Documents";
+                    // Move to Paramedic Assignment only if lead isn't already in later stages.
+                    if (!isPayLaterDirectEnrollmentFlow && canMoveToParamedic) updatePayload.status = "Paramedic Assignment";
                   }
 
                   await (dispatch(updateScellcareLead(id!, updatePayload)) as any);
                   
-                  // Set paymentCompleted and move to documents for both full and partial payments
+                  // Set paymentCompleted for both full and partial payments
                   setPaymentCompleted(true);
                   setCurrentLead((prev) => prev ? { ...prev, ...updatePayload } : null);
                   setRemainingAmount(String(updatePayload.remaining_amount || 0));
-                  // Navigate to documents section after a short delay (for ScellCare Lead)
-                  if (isScellcareLead) {
+                  if (isSalesExecutive || isAdmin) {
                     setTimeout(() => {
-                      navigate(`/scellcare/workflow/${id}/documents`);
+                      navigate(`/scellcare/workflow/${id}/paramedic`);
                     }, 500);
                   }
                   
@@ -1610,9 +1606,9 @@ const getHospitalLocationFromLead = (lead: any): string => {
 
       const leadStatus = (currentLead as any)?.status;
       const leadStageIndex = stageOrder.indexOf(leadStatus);
-      const documentsStageIndex = stageOrder.indexOf("Documents");
-      const canMoveToDocuments =
-        documentsStageIndex !== -1 && (leadStageIndex === -1 || leadStageIndex < documentsStageIndex);
+      const paramedicStageIndex = stageOrder.indexOf("Paramedic Assignment");
+      const canMoveToParamedic =
+        paramedicStageIndex !== -1 && (leadStageIndex === -1 || leadStageIndex < paramedicStageIndex);
 
       const totalAmount = Number(finalPrice || 0);
       const existingPaymentType = (currentLead as any)?.payment_type;
@@ -1623,8 +1619,8 @@ const getHospitalLocationFromLead = (lead: any): string => {
         // remaining_amount: totalAmount,
       };
 
-      if (canMoveToDocuments) {
-        updatePayload.status = "Documents";
+      if (canMoveToParamedic) {
+        updatePayload.status = "Paramedic Assignment";
       }
 
       await (dispatch(updateScellcareLead(id, updatePayload)) as any);
@@ -1632,13 +1628,13 @@ const getHospitalLocationFromLead = (lead: any): string => {
       setCurrentLead((prev) => (prev ? ({ ...prev, ...updatePayload } as any) : prev));
       setRemainingAmount(String(totalAmount));
 
-      if (isScellcareLead) {
+      if (isSalesExecutive || isAdmin) {
         setTimeout(() => {
-          navigate(`/scellcare/workflow/${id}/documents`);
+          navigate(`/scellcare/workflow/${id}/paramedic`);
         }, 500);
       }
 
-      toast.success("Moved to Documents. Payment marked as Pay Later with paid amount ₹0.");
+      toast.success("Moved to Paramedic Assignment. Payment marked as Pay Later with paid amount ₹0.");
     } catch (error: any) {
       console.error("Failed to update pay later status:", error);
       toast.error(error?.message || "Failed to proceed with Pay Later. Please try again.");
@@ -1676,9 +1672,9 @@ const getHospitalLocationFromLead = (lead: any): string => {
 
       const leadStatus = (currentLead as any)?.status;
       const leadStageIndex = stageOrder.indexOf(leadStatus);
-      const documentsStageIndex = stageOrder.indexOf("Documents");
-      const canMoveToDocuments =
-        documentsStageIndex !== -1 && (leadStageIndex === -1 || leadStageIndex < documentsStageIndex);
+      const paramedicStageIndex = stageOrder.indexOf("Paramedic Assignment");
+      const canMoveToParamedic =
+        paramedicStageIndex !== -1 && (leadStageIndex === -1 || leadStageIndex < paramedicStageIndex);
 
       const packageAmountRequested = Number(
         (currentLead as any)?.package_amount_requested ??
@@ -1709,8 +1705,8 @@ const getHospitalLocationFromLead = (lead: any): string => {
         },
       };
 
-      if (canMoveToDocuments) {
-        updatePayload.status = "Documents";
+      if (canMoveToParamedic) {
+        updatePayload.status = "Paramedic Assignment";
       }
 
       await (dispatch(updateScellcareLead(id, updatePayload)) as any);
@@ -1718,9 +1714,9 @@ const getHospitalLocationFromLead = (lead: any): string => {
       setCurrentLead((prev) => (prev ? ({ ...prev, ...updatePayload } as any) : prev));
       setRemainingAmount(String(newRemainingAmount));
 
-      if (isScellcareLead) {
+      if (isSalesExecutive || isAdmin) {
         setTimeout(() => {
-          navigate(`/scellcare/workflow/${id}/documents`);
+          navigate(`/scellcare/workflow/${id}/paramedic`);
         }, 500);
       }
 
@@ -1990,8 +1986,8 @@ const getHospitalLocationFromLead = (lead: any): string => {
     const newErrors: Record<string, string> = {};
     let allUploaded = true;
 
-    // Check required document uploads (Signed Client Agreement is handled in its own step after Paramedic Assignment)
-    (["aadhaarFather", "aadhaarMother", "photo"] as Array<keyof typeof documents>).forEach(docKey => {
+    // Check each document (Aadhaar Father, Aadhaar Mother, Photo, and Signed Client Agreement)
+    (Object.keys(documents) as Array<keyof typeof documents>).forEach(docKey => {
         if (!documents[docKey].uploaded) {
             allUploaded = false;
             const docLabel = docKey.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
@@ -2007,8 +2003,30 @@ const getHospitalLocationFromLead = (lead: any): string => {
     }
     
     try {
+      // Generate PDF before proceeding to Technical Processing
+      if (!currentLead?.client_agreement_pdf_link) {
+        toast.info("Generating Client Agreement PDF...");
+        setIsGeneratingPDF(true);
+        try {
+          const pdfResult = await fileUploadApi.generateClientAgreementPDF(id!);
+          await (dispatch(updateScellcareLead(id!, {
+            client_agreement_pdf_link: pdfResult.link,
+          })) as any);
+          toast.success("Client Agreement PDF generated successfully. Scroll to top to download agreement.");
+          setCurrentLead(prev => ({
+            ...prev,
+            client_agreement_pdf_link: pdfResult.link,
+          }));
+        } catch (pdfError: any) {
+          console.error("PDF generation error:", pdfError);
+          toast.error("PDF generation failed, but proceeding to Technical Processing");
+        } finally {
+          setIsGeneratingPDF(false);
+        }
+      }
+
       await (dispatch(updateScellcareLead(id!, {
-        status: "Paramedic Assignment",
+        status: "Technical Processing",
         documents: {
           aadhaar_father: documents.aadhaarFather.fileLink || undefined,
           aadhaar_mother: documents.aadhaarMother.fileLink || undefined,
@@ -2018,54 +2036,12 @@ const getHospitalLocationFromLead = (lead: any): string => {
       
       setDocumentsCompleted(true);
       setDocumentsLocked(true);
-      toast.success("Proceeding to Paramedic Assignment");
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to save documents");
-    }
-  };
-
-  const handleCompleteSignedAgreement = async () => {
-    if (!documents.clientAgreement.uploaded && !agreementFullySignedOnLead) {
-      setErrors((prev) => ({
-        ...prev,
-        clientAgreement: "Signed Client Agreement is required. Please sign the agreement.",
-      }));
-      toast.error("Please complete and sign the client agreement");
-      return;
-    }
-
-    setIsGeneratingPDF(true);
-    try {
-      let pdfLink = currentLead?.client_agreement_pdf_link;
-      if (!pdfLink) {
-        toast.info("Generating Client Agreement PDF...");
-        const pdfResult = await fileUploadApi.generateClientAgreementPDF(id!);
-        pdfLink = pdfResult.link;
-      }
-
-      const updatePayload: any = {
-        status: "Technical Processing",
-        ...(pdfLink ? { client_agreement_pdf_link: pdfLink } : {}),
-      };
-
-      await (dispatch(updateScellcareLead(id!, updatePayload)) as any);
-      setCurrentLead((prev) =>
-        prev
-          ? {
-              ...prev,
-              ...updatePayload,
-            }
-          : prev
-      );
-      toast.success("Client Agreement verified. Proceeding to Technical Processing.");
+      toast.success("Proceeding to Technical Processing");
       if (isScellcareTechnical || isAdmin) {
         navigateToTab("technical-processing");
       }
-    } catch (pdfError: any) {
-      console.error("PDF generation error:", pdfError);
-      toast.error(pdfError?.message || "Failed to generate Client Agreement PDF");
-    } finally {
-      setIsGeneratingPDF(false);
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to save documents");
     }
   };
 
@@ -2222,7 +2198,7 @@ const getHospitalLocationFromLead = (lead: any): string => {
     
     try {
       const payload: any = {
-        status: "Signed Client Agreement",
+        status: "Documents",
         sample_collection: {
           date_of_delivery: formatDateForApi(dateOfDelivery),
           time_of_delivery: timeOfDelivery,
@@ -2245,10 +2221,10 @@ const getHospitalLocationFromLead = (lead: any): string => {
       
       setCurrentLead((prev) => (prev ? ({ ...prev, ...payload } as any) : prev));
       setSampleCollectionCompleted(true);
-      toast.success("Sample collection data saved. Proceeding to Signed Client Agreement.");
+      toast.success("Sample collection data saved. Proceeding to Documents.");
       if (isScellcareLead || isAdmin) {
-        navigateToTab("signed-agreement");
-      } else if (isScellcareTechnical && signedAgreementCompleted) {
+        navigateToTab("documents");
+      } else if (isScellcareTechnical && documentsCompleted) {
         navigateToTab("technical-processing");
       }
     } catch (error: any) {
@@ -2742,7 +2718,7 @@ const getHospitalLocationFromLead = (lead: any): string => {
       );
 
       const updatePayload: any = {
-        status: remainingAfterCharges === 0 ? "Documents" : "Payment",
+        status: remainingAfterCharges === 0 ? "Paramedic Assignment" : "Payment",
         remaining_amount: remainingAfterCharges,
         ...optionalCharges,
       };
@@ -2814,7 +2790,7 @@ const getHospitalLocationFromLead = (lead: any): string => {
     try {
       if (paymentType === "full") {
         await (dispatch(updateScellcareLead(id!, {
-          status: "Documents",
+          status: "Paramedic Assignment",
         })) as any);
         
         setPaymentCompleted(true);
@@ -3028,14 +3004,14 @@ const getHospitalLocationFromLead = (lead: any): string => {
   const showDocumentsTab = useMemo(() => {
     if (!currentLead) return false;
     return Boolean(
-      (isScellcareLead && paymentCompleted) ||
+      (isScellcareLead && sampleCollectionCompleted) ||
         adminStageVisibility.documents ||
         (canViewCompletedStages && documentsCompleted)
     );
   }, [
     currentLead,
     isScellcareLead,
-    paymentCompleted,
+    sampleCollectionCompleted,
     adminStageVisibility.documents,
     canViewCompletedStages,
     documentsCompleted,
@@ -3044,33 +3020,17 @@ const getHospitalLocationFromLead = (lead: any): string => {
   const showParamedicTab = useMemo(() => {
     if (!currentLead) return false;
     return Boolean(
-      (isSalesExecutive && documentsCompleted) ||
+      (isSalesExecutive && paymentCompleted) ||
         adminStageVisibility.paramedic ||
         (canViewCompletedStages && paramedicCompleted)
     );
   }, [
     currentLead,
     isSalesExecutive,
-    documentsCompleted,
+    paymentCompleted,
     adminStageVisibility.paramedic,
     canViewCompletedStages,
     paramedicCompleted,
-  ]);
-
-  const showSignedAgreementTab = useMemo(() => {
-    if (!currentLead) return false;
-    return Boolean(
-      (isScellcareLead && sampleCollectionCompleted) ||
-        (isAdmin && (sampleCollectionCompleted || signedAgreementCompleted)) ||
-        (canViewCompletedStages && signedAgreementCompleted)
-    );
-  }, [
-    currentLead,
-    isScellcareLead,
-    isAdmin,
-    sampleCollectionCompleted,
-    canViewCompletedStages,
-    signedAgreementCompleted,
   ]);
 
   const showSampleCollectionTab = useMemo(() => {
@@ -3092,7 +3052,7 @@ const getHospitalLocationFromLead = (lead: any): string => {
   const showTechnicalProcessingTab = useMemo(() => {
     if (!currentLead) return false;
     return Boolean(
-      (isScellcareTechnical && sampleCollectionCompleted && signedAgreementCompleted) ||
+      (isScellcareTechnical && sampleCollectionCompleted && documentsCompleted) ||
         adminStageVisibility.technical ||
         (canViewCompletedStages && technicalDataSaved)
     );
@@ -3100,7 +3060,7 @@ const getHospitalLocationFromLead = (lead: any): string => {
     currentLead,
     isScellcareTechnical,
     sampleCollectionCompleted,
-    signedAgreementCompleted,
+    documentsCompleted,
     adminStageVisibility.technical,
     canViewCompletedStages,
     technicalDataSaved,
@@ -3111,20 +3071,18 @@ const getHospitalLocationFromLead = (lead: any): string => {
       "telecalling": showTelecallingTab,
       "package": showPackageTab,
       "payment": showPaymentTab,
-      "documents": showDocumentsTab,
       "paramedic": showParamedicTab,
-      "signed-agreement": showSignedAgreementTab,
       "sample-collection": showSampleCollectionTab,
+      "documents": showDocumentsTab,
       "technical-processing": showTechnicalProcessingTab,
     };
     const completedMap: Record<WorkflowTabKey, boolean> = {
       "telecalling": telecallingCompleted,
       "package": packageCompleted,
       "payment": paymentCompleted,
-      "documents": documentsCompleted,
       "paramedic": paramedicCompleted,
-      "signed-agreement": signedAgreementCompleted,
       "sample-collection": sampleCollectionCompleted,
+      "documents": documentsCompleted,
       "technical-processing": reportGenerated,
     };
     return WORKFLOW_TABS.filter((tab) => visibilityMap[tab.key]).map((tab) => ({
@@ -3135,18 +3093,16 @@ const getHospitalLocationFromLead = (lead: any): string => {
     showTelecallingTab,
     showPackageTab,
     showPaymentTab,
-    showDocumentsTab,
     showParamedicTab,
-    showSignedAgreementTab,
     showSampleCollectionTab,
+    showDocumentsTab,
     showTechnicalProcessingTab,
     telecallingCompleted,
     packageCompleted,
     paymentCompleted,
-    documentsCompleted,
     paramedicCompleted,
-    signedAgreementCompleted,
     sampleCollectionCompleted,
+    documentsCompleted,
     reportGenerated,
   ]);
 
@@ -3498,8 +3454,6 @@ const getHospitalLocationFromLead = (lead: any): string => {
     handleRemoveFile,
     handleProceedToParamedic,
     handleRegenerateAgreement,
-    handleCompleteSignedAgreement,
-    signedAgreementCompleted,
     handleProceedToSampleCollection,
     handleProceedToTechnicalTeam,
     handleBabyWeightChange,
@@ -3516,7 +3470,6 @@ const getHospitalLocationFromLead = (lead: any): string => {
     showPaymentTab,
     showDocumentsTab,
     showParamedicTab,
-    showSignedAgreementTab,
     showSampleCollectionTab,
     showTechnicalProcessingTab,
     visibleTabs,
