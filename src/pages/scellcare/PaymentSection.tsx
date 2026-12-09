@@ -1,5 +1,5 @@
 import { format, startOfDay } from "date-fns";
-import { CalendarIcon, Check, Phone, Upload, FileCheck, X, Eye, Loader2, Download, Clock, MapPin, Info } from "lucide-react";
+import { CalendarIcon, Check, Phone, Upload, FileCheck, X, Eye, Loader2, Download, Clock, MapPin, Info, Pencil } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -148,6 +148,7 @@ const PaymentSection = () => {
       ) && (
         <Card ref={paymentRef} className={paymentCompleted ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
           <CardHeader>
+            <div className="flex items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2">
               Payment Process
               {paymentCompleted && (
@@ -157,6 +158,19 @@ const PaymentSection = () => {
                 </>
               )}
             </CardTitle>
+            {isSalesExecutive && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => navigate(`/scellcare/workflow/${id}/edit-payment`)}
+                className="gap-1.5"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Edit Payment
+              </Button>
+            )}
+            </div>
           </CardHeader>
           <CardContent className="space-y-4 md:space-y-6 p-4 md:p-6">
             {/* Payment Summary */}

@@ -1016,8 +1016,8 @@ export default function ClientAgreementForm() {
       let motherSignatureLink = motherSignature;
       let fatherSignatureLink = fatherSignature;
 
-      console.log("Mother signature:", motherSignature);
-      console.log("Father signature:", fatherSignature);
+      // console.log("Mother signature:", motherSignature);
+      // console.log("Father signature:", fatherSignature);
       
       if (motherSignature && motherSignature.startsWith('data:')) {
         motherSignatureLink = await uploadBase64(motherSignature, `mother_signature_${id}`, 'scellcare_signatures');

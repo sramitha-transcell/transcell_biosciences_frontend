@@ -8,16 +8,29 @@ import type { RootState } from "@/redux/Reducer/root-reducer";
 import type { AppDispatch } from "@/redux/store";
 import { toast } from "sonner";
 
-// Stage labels mapping
+// Stage order & labels mapping
+const stageOrder = [
+  "new",
+  "Telecalling & Sales",
+  "Sales Engagement",
+  "Package Approval",
+  "Payment",
+  "Paramedic Assignment",
+  "Sample Collection",
+  "Documents",
+  "Technical Processing",
+  "Generated PDF",
+];
+
 const stageLabels: Record<string, string> = {
   "new": "New",
   "Telecalling & Sales": "Telecalling & Sales Engagement",
   "Sales Engagement": "SalesExecutive Engagement",
   "Package Approval": "Payment Package Selection & Approval",
   "Payment": "Payment Process",
-  "Documents": "Document Collection",
   "Paramedic Assignment": "Paramedic Assignment",
   "Sample Collection": "Sample Collection",
+  "Documents": "Document Collection",
   "Technical Processing": "Technical Team Processing",
   "Generated PDF": "Generated PDF",
 };
@@ -67,7 +80,13 @@ export default function LeadDashboard() {
     const telecallingRequired =
       (leadDashboardData.leadData as any)?.tele_calling_required === "yes";
 
-    return Object.entries(leadDashboardData.statusMap).map(([key, value]) => {
+    return Object.entries(leadDashboardData.statusMap)
+      .sort(([a], [b]) => {
+        const idxA = stageOrder.indexOf(a);
+        const idxB = stageOrder.indexOf(b);
+        return (idxA === -1 ? Number.MAX_SAFE_INTEGER : idxA) - (idxB === -1 ? Number.MAX_SAFE_INTEGER : idxB);
+      })
+      .map(([key, value]) => {
       let label = stageLabels[key] || key;
 
       // For Telecalling stage, dynamically show label based on tele_calling_required

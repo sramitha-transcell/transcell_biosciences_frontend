@@ -46,6 +46,13 @@ export const WORKFLOW_TABS: { key: WorkflowTabKey; label: string }[] = [
   { key: "technical-processing", label: "Technical Processing" },
 ];
 
+const hasNonEmptyRecord = (obj: unknown): boolean => {
+  if (!obj || typeof obj !== "object") return false;
+  return Object.values(obj as Record<string, unknown>).some(
+    (val) => val !== undefined && val !== null && String(val).trim() !== ""
+  );
+};
+
 export const SECTION_STATUS_TO_TAB: Record<string, WorkflowTabKey> = {
   "new": "telecalling",
   "Telecalling & Sales": "telecalling",
@@ -203,7 +210,7 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
     }
   }, []);
 
-  console.log("user role", userRole);
+  // console.log("user role", userRole);
   const currentUserId = useMemo(() => {
     try {
       const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
@@ -272,11 +279,11 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
   const canUseDirectEnrollmentPaymentOptions =
     isDirectEnrollmentLead && (isScellcareLead || isSalesExecutive || isAdmin);
 
-    console.log("canUseDirectEnrollmentPaymentOptions", canUseDirectEnrollmentPaymentOptions);
+    // console.log("canUseDirectEnrollmentPaymentOptions", canUseDirectEnrollmentPaymentOptions);
   const shouldShowOnlyDirectEnrollmentPaymentOptionsForRole =
     isDirectEnrollmentLead && !isScellcareLead && (isSalesExecutive || isAdmin);
 
-    console.log("shouldShowOnlyDirectEnrollmentPaymentOptionsForRole", shouldShowOnlyDirectEnrollmentPaymentOptionsForRole);
+    // console.log("shouldShowOnlyDirectEnrollmentPaymentOptionsForRole", shouldShowOnlyDirectEnrollmentPaymentOptionsForRole);
 
   // Update completion states when lead loads
   useEffect(() => {
@@ -314,13 +321,14 @@ export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode })
       setPackageCompleted(effectiveStage >= 3);
       // Payment is at index 3, so completed when moved past it (stage >= 4, i.e., Paramedic Assignment or later)
       setPaymentCompleted(effectiveStage >= 4);
-      // Paramedic Assignment is at index 4, so completed when moved past it (stage >= 5, i.e., Sample Collection or later)
-      setParamedicCompleted(effectiveStage >= 5);
+      const hasParamedicDetails = hasNonEmptyRecord((currentLead as any)?.paramedic_details);
+      // Paramedic Assignment is completed only when paramedic_details exists and is non-empty
+      setParamedicCompleted((effectiveStage >= 5 && hasParamedicDetails) || hasParamedicDetails);
 
       const sampleData = (currentLead as any)?.sample_collection;
-      const hasSampleData = !!sampleData && Object.values(sampleData).some((val) => val !== undefined && val !== null && val !== "");
-      // Sample Collection is at index 5, so completed when moved past it (stage >= 6, i.e., Documents or later) OR if data exists
-      setSampleCollectionCompleted(effectiveStage >= 6 || hasSampleData);
+      const hasSampleData = hasNonEmptyRecord(sampleData);
+      // Sample Collection is completed only when sample_collection exists and is non-empty
+      setSampleCollectionCompleted(hasSampleData);
       // Documents (with Signed Client Agreement) is at index 6, so completed when moved past it (stage >= 7, i.e., Technical Processing or later)
       setDocumentsCompleted(effectiveStage >= 7);
 
@@ -2053,7 +2061,7 @@ const getHospitalLocationFromLead = (lead: any): string => {
       setIsGeneratingPDF(true);
       
       const pdfResult = await fileUploadApi.generateClientAgreementPDF(id);
-      console.log("PDF regenerated successfully:", pdfResult);
+      // console.log("PDF regenerated successfully:", pdfResult);
       
       const updatePayload = { 
         client_agreement_pdf_link: pdfResult.link,
@@ -2123,26 +2131,29 @@ const getHospitalLocationFromLead = (lead: any): string => {
     }
     
     try {
+      const paramedicPayload = {
+        delivery_date: formatDateForApi(deliveryDate),
+        hospital_name: hospitalName,
+        paramedic_name: paramedicName,
+        email: paramedicEmail,
+        contact_number_1: contactNumber1,
+        contact_number_2: contactNumber2,
+        doctor_name: doctorName,
+        hospital_location: hospitalLocation,
+        kitbox_number: kitboxNumber,
+        time_of_delivery: timeOfDelivery,
+        obstetrician_name: obstetricianName,
+        sample_dispatch_method: sampleDispatchMethod,
+        sample_dispatch_details: sampleDispatchDetails,
+        sms_sent: true,
+      };
+
       await (dispatch(updateScellcareLead(id!, {
         status: "Sample Collection",
-        paramedic_details: {
-          delivery_date: formatDateForApi(deliveryDate),
-          hospital_name: hospitalName,
-          paramedic_name: paramedicName,
-          email: paramedicEmail,
-          contact_number_1: contactNumber1,
-          contact_number_2: contactNumber2,
-          doctor_name: doctorName,
-          hospital_location: hospitalLocation,
-          kitbox_number: kitboxNumber,
-          time_of_delivery: timeOfDelivery,
-          obstetrician_name: obstetricianName,
-          sample_dispatch_method: sampleDispatchMethod,
-          sample_dispatch_details: sampleDispatchDetails,
-          sms_sent: true,
-        },
+        paramedic_details: paramedicPayload,
       })) as any);
       
+      setCurrentLead((prev) => (prev ? ({ ...prev, status: "Sample Collection", paramedic_details: paramedicPayload } as any) : prev));
       setSmsSent(true);
       setParamedicCompleted(true);
       toast.success("SMS sent to Paramedic and Client. Proceeding to Sample Collection.");
@@ -3107,6 +3118,16 @@ const getHospitalLocationFromLead = (lead: any): string => {
   ]);
 
   const resolveDefaultTab = (): WorkflowTabKey => {
+    const hasParamedicDetails = hasNonEmptyRecord((currentLead as any)?.paramedic_details);
+    const hasSampleData = hasNonEmptyRecord((currentLead as any)?.sample_collection);
+
+    if (paymentCompleted && !hasParamedicDetails && visibleTabs.some((t) => t.key === "paramedic")) {
+      return "paramedic";
+    }
+    if (hasParamedicDetails && !hasSampleData && visibleTabs.some((t) => t.key === "sample-collection")) {
+      return "sample-collection";
+    }
+
     const sectionParam = searchParams.get("section");
     const mappedFromParam = sectionParam ? SECTION_STATUS_TO_TAB[sectionParam] : undefined;
     if (mappedFromParam && visibleTabs.some((t) => t.key === mappedFromParam)) {

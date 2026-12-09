@@ -923,6 +923,24 @@ export const updateScellcareLead = (id: string | number, updates: Partial<Scellc
   }
 };
 
+export const clientUpdateScellcareLead = (
+  id: string | number,
+  updates: Partial<ScellcareLead> | Record<string, any>
+) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: SC_LEAD_UPDATE_REQUEST });
+    const response = await scellcareCall(`/scellcare_lead/${id}/client_update`, {
+      method: 'POST',
+      body: JSON.stringify(updates),
+    });
+    dispatch({ type: SC_LEAD_UPDATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: SC_LEAD_UPDATE_FAIL, payload: error?.message || "Failed to update lead" });
+    throw error;
+  }
+};
+
 export const generateScellcareLeadReport = (leadId: string | number) => async (dispatch: Dispatch) => {
   try {
     dispatch({ type: SC_LEAD_GENERATE_REPORT_REQUEST });

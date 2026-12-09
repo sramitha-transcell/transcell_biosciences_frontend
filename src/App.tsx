@@ -21,6 +21,7 @@ import DocumentsSection from "./pages/scellcare/DocumentsSection";
 import ParamedicSection from "./pages/scellcare/ParamedicSection";
 import SampleCollectionSection from "./pages/scellcare/SampleCollectionSection";
 import TechnicalProcessingSection from "./pages/scellcare/TechnicalProcessingSection";
+import EditPayment from "./pages/scellcare/EditPayment";
 import Pregen from "./pages/Pregen";
 import PregenWorkflowLayout from "./pages/pregen/PregenWorkflowLayout";
 import ClientEnrollment from "./pages/pregen/ClientEnrollment";
@@ -190,6 +191,14 @@ const App = () => (
                   }
                 />
                 <Route
+                  path="/scellcare/workflow/:id/edit-payment"
+                  element={
+                    <ModuleGuard moduleName="Scellcare">
+                      <EditPayment />
+                    </ModuleGuard>
+                  }
+                />
+                <Route
                   path="/scellcare/workflow/:id"
                   element={
                     <ModuleGuard moduleName="Scellcare">
@@ -206,14 +215,14 @@ const App = () => (
                   <Route path="documents" element={<DocumentsSection />} />
                   <Route path="technical-processing" element={<TechnicalProcessingSection />} />
                 </Route>
-                <Route
-                  path="/scellcare/workflow/:id/agreement"
-                  element={
-                    <ModuleGuard moduleName="Scellcare">
-                      <ClientAgreementForm />
-                    </ModuleGuard>
-                  }
-                />
+                  <Route
+                    path="/scellcare/workflow/:id/agreement"
+                    element={
+                      <ModuleGuard moduleName="Scellcare">
+                        <ClientAgreementForm />
+                      </ModuleGuard>
+                    }
+                  />
                 <Route
                   path="/scellcare/call/:id"
                   element={

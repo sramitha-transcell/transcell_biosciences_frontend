@@ -60,16 +60,17 @@ const ScellCareWorkflowShell = () => {
   const isKnownTabRoute = WORKFLOW_TABS.some((t) => t.key === lastSegment);
   const activeTab: WorkflowTabKey = isKnownTabRoute ? lastSegment : resolveDefaultTab();
 
-  // Redirect index route (/scellcare/workflow/:id or ?section=...) to the resolved tab route
+  // Redirect index route (/scellcare/workflow/:id, ?section=..., or disallowed tab route) to the resolved tab route
   useEffect(() => {
     if (!isLoadingLead && isCompletionSynced && currentLead && id) {
       const sectionParam = searchParams.get("section");
-      if (!isKnownTabRoute || sectionParam) {
+      const isTabVisibleForRole = visibleTabs.length === 0 || visibleTabs.some((t) => t.key === lastSegment);
+      if (!isKnownTabRoute || sectionParam || !isTabVisibleForRole) {
         const target = resolveDefaultTab();
         navigate(`/scellcare/workflow/${id}/${target}`, { replace: true });
       }
     }
-  }, [isLoadingLead, isCompletionSynced, currentLead, id, isKnownTabRoute, searchParams, navigate, resolveDefaultTab]);
+  }, [isLoadingLead, isCompletionSynced, currentLead, id, isKnownTabRoute, lastSegment, visibleTabs, searchParams, navigate, resolveDefaultTab]);
 
   // Show loading state while fetching lead data
   if (isLoadingLead || (currentLead && !isCompletionSynced)) {
