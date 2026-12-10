@@ -442,7 +442,7 @@ export default function Payouts() {
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by transaction ID"
+            placeholder="Search by transaction ID/Client ID"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-10 pr-9 h-9 sm:h-10 text-sm"
