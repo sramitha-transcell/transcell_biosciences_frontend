@@ -210,13 +210,18 @@ export default function Payouts() {
       return;
     }
 
+    // Wait until a partial date selection has both start and end dates
+    if (dateRange?.from && !dateRange?.to) {
+      return;
+    }
+
     dispatch(
       listPayouts({
         page_no: currentPage,
         per_page: perPage,
         ...(categoryFilter !== "all" && { category: categoryFilter }),
         ...(statusFilter !== "all" && { payment_status: statusFilter }),
-        ...(searchQuery && { payment_transaction_id: searchQuery }),
+        ...(searchQuery && { search: searchQuery }),
         ...(dateRange?.from && dateRange?.to && {
           from_date: format(dateRange.from, "yyyy-MM-dd"),
           to_date: format(dateRange.to, "yyyy-MM-dd"),
@@ -477,7 +482,7 @@ export default function Payouts() {
             </div>
           </CardContent>
         </Card>
-      ) : payouts.length === 0 ? (
+      ) : error || payouts.length === 0 ? (
         <Card>
           <CardContent className="py-10 sm:py-16 text-center space-y-2">
             <h3 className="text-base sm:text-lg font-semibold">No payouts found</h3>

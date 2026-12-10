@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Search, Plus, Upload, Eye, Edit, X, Download, Loader2, Calendar as CalendarIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -90,13 +90,64 @@ const getStatusBadgeClasses = (status?: string) => {
   }
 };
 
+const SCELLCARE_FILTERS_STORAGE_KEY = "scellcare_list_filters";
+
+const readStoredFilters = (): {
+  searchQuery: string;
+  selectedStage: string;
+  selectedStatus: string;
+  currentPage: number;
+  perPage: number;
+  dateRange?: DateRange;
+} => {
+  try {
+    const raw = sessionStorage.getItem(SCELLCARE_FILTERS_STORAGE_KEY);
+    if (!raw) {
+      return {
+        searchQuery: "",
+        selectedStage: "all",
+        selectedStatus: "all",
+        currentPage: 1,
+        perPage: 10,
+      };
+    }
+    const parsed = JSON.parse(raw);
+    const restoredDateRange =
+      parsed.dateRange?.from || parsed.dateRange?.to
+        ? {
+            from: parsed.dateRange.from ? new Date(parsed.dateRange.from) : undefined,
+            to: parsed.dateRange.to ? new Date(parsed.dateRange.to) : undefined,
+          }
+        : undefined;
+    return {
+      searchQuery: typeof parsed.searchQuery === "string" ? parsed.searchQuery : "",
+      selectedStage: typeof parsed.selectedStage === "string" ? parsed.selectedStage : "all",
+      selectedStatus: typeof parsed.selectedStatus === "string" ? parsed.selectedStatus : "all",
+      currentPage: typeof parsed.currentPage === "number" && parsed.currentPage > 0 ? parsed.currentPage : 1,
+      perPage: typeof parsed.perPage === "number" && parsed.perPage > 0 ? parsed.perPage : 10,
+      dateRange: restoredDateRange,
+    };
+  } catch {
+    return {
+      searchQuery: "",
+      selectedStage: "all",
+      selectedStatus: "all",
+      currentPage: 1,
+      perPage: 10,
+    };
+  }
+};
+
 export default function ScellCare() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedStage, setSelectedStage] = useState<string>("all");
-  const [selectedStatus, setSelectedStatus] = useState<string>("all");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
-  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  const initialFilters = useMemo(() => readStoredFilters(), []);
+  const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
+  const [selectedStage, setSelectedStage] = useState<string>(initialFilters.selectedStage);
+  const [selectedStatus, setSelectedStatus] = useState<string>(initialFilters.selectedStatus);
+  const [currentPage, setCurrentPage] = useState(initialFilters.currentPage);
+  const [perPage, setPerPage] = useState(initialFilters.perPage);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(initialFilters.dateRange);
+  const isFirstFilterRender = useRef(true);
+  const [isFetching, setIsFetching] = useState(true);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const dispatch = useDispatch<AppDispatch>();
@@ -174,20 +225,57 @@ export default function ScellCare() {
 
   // Fetch leads on mount and when filters/page change
   useEffect(() => {
+    let active = true;
+    setIsFetching(true);
     const timer = setTimeout(() => {
-      dispatch(
-        listScellcareLeads({
-          ...buildBaseFilters(),
-          page_no: currentPage,
-          per_page: perPage,
-        } as any)
-      );
+      Promise.resolve(
+        dispatch(
+          listScellcareLeads({
+            ...buildBaseFilters(),
+            page_no: currentPage,
+            per_page: perPage,
+          } as any)
+        )
+      ).finally(() => {
+        if (active) setIsFetching(false);
+      });
     }, 300);
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [dispatch, searchQuery, selectedStage, selectedStatus, currentPage, perPage, dateRange]);
+
+  // Persist filters & pagination across navigation (e.g. viewing a lead and returning to list)
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        SCELLCARE_FILTERS_STORAGE_KEY,
+        JSON.stringify({
+          searchQuery,
+          selectedStage,
+          selectedStatus,
+          currentPage,
+          perPage,
+          dateRange: dateRange
+            ? {
+                from: dateRange.from ? dateRange.from.toISOString() : undefined,
+                to: dateRange.to ? dateRange.to.toISOString() : undefined,
+              }
+            : undefined,
+        })
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [searchQuery, selectedStage, selectedStatus, currentPage, perPage, dateRange]);
 
   // Reset to page 1 when search, stage, or status changes
   useEffect(() => {
+    if (isFirstFilterRender.current) {
+      isFirstFilterRender.current = false;
+      return;
+    }
     setCurrentPage(1);
   }, [searchQuery, selectedStage, selectedStatus, dateRange]);
 
@@ -337,6 +425,32 @@ export default function ScellCare() {
                 </Button>
               )}
             </div>
+            {(searchQuery.trim() !== "" ||
+              selectedStage !== "all" ||
+              selectedStatus !== "all" ||
+              Boolean(dateRange?.from || dateRange?.to)) && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 sm:h-10 text-xs sm:text-sm border-red-300 bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800 hover:border-red-400 dark:bg-red-950/30 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/50"
+                onClick={() => {
+                  setSearchQuery("");
+                  setSelectedStage("all");
+                  setSelectedStatus("all");
+                  setDateRange(undefined);
+                  setCurrentPage(1);
+                  try {
+                    sessionStorage.removeItem(SCELLCARE_FILTERS_STORAGE_KEY);
+                  } catch {
+                    // ignore storage errors
+                  }
+                }}
+              >
+                <X className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5" />
+                Clear Filters
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -382,14 +496,15 @@ export default function ScellCare() {
       </div>
 
       {/* Loading State */}
-      {isLoading && (
-        <div className="text-center py-12">
-          <p className="text-muted-foreground">Loading leads...</p>
+      {(isLoading || isFetching) && (
+        <div className="flex flex-col items-center justify-center py-12 gap-3">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground">Loading leads...</p>
         </div>
       )}
 
       {/* Error State */}
-      {error && !isLoading && (
+      {error && !isLoading && !isFetching && (
         <Card>
           <CardContent className="p-6 text-center">
             <p className="text-red-500">{error}</p>
@@ -401,7 +516,7 @@ export default function ScellCare() {
       )}
 
       {/* Empty State */}
-      {!isLoading && !error && filteredLeads.length === 0 && (
+      {!isLoading && !isFetching && !error && filteredLeads.length === 0 && (
         <Card>
           <CardContent className="p-6 text-center">
             <p className="text-muted-foreground">
@@ -412,7 +527,7 @@ export default function ScellCare() {
       )}
 
       {/* Desktop Table View */}
-      {!isLoading && !error && filteredLeads.length > 0 && (
+      {!isLoading && !isFetching && !error && filteredLeads.length > 0 && (
       <Card className="hidden lg:block min-w-0 overflow-hidden">
         <CardContent className="p-0">
           <div className="overflow-x-auto">
@@ -538,7 +653,7 @@ export default function ScellCare() {
       )}
 
       {/* Mobile Card View */}
-      {!isLoading && !error && filteredLeads.length > 0 && (
+      {!isLoading && !isFetching && !error && filteredLeads.length > 0 && (
       <>
         <div className="lg:hidden space-y-4">
           {filteredLeads.map((lead) => (

@@ -826,7 +826,7 @@ export function payoutReducer(state: PayoutState = initialPayoutState, action: P
       };
     }
     case PAYOUT_LIST_FAIL:
-      return { ...state, loading: false, error: action.payload };
+      return { ...state, loading: false, list: [], pagination: null, error: action.payload };
     default:
       return state;
   }
