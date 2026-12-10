@@ -504,7 +504,7 @@ const PaymentSection = () => {
                             size="sm"
                             className="w-full sm:w-auto text-xs sm:text-sm"
                           >
-                            Continue to Documents
+                            Continue to Paramedic Assignment
                           </Button>
                         )}
                       </div>
