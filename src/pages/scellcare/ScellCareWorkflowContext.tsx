@@ -53,6 +53,20 @@ const hasNonEmptyRecord = (obj: unknown): boolean => {
   );
 };
 
+const normalizeHivTest = (val?: string | null): string => {
+  const v = String(val || "").trim().toLowerCase();
+  if (v === "reactive") return "positive";
+  if (v === "non-reactive") return "negative";
+  return v;
+};
+
+const normalizeMalariaTest = (val?: string | null): string => {
+  const v = String(val || "").trim().toLowerCase();
+  if (v === "positive") return "reactive";
+  if (v === "negative") return "non-reactive";
+  return v;
+};
+
 export const SECTION_STATUS_TO_TAB: Record<string, WorkflowTabKey> = {
   "new": "telecalling",
   "Telecalling & Sales": "telecalling",
@@ -563,14 +577,14 @@ const getHospitalLocationFromLead = (lead: any): string => {
         setCryopreservationDate(currentLead.technical_processing.cryopreservation_date ? new Date(currentLead.technical_processing.cryopreservation_date) : undefined);
         setCryopreservationExpiry(currentLead.technical_processing.cryopreservation_expiry || "");
         setCryopreservationRemarks(currentLead.technical_processing.cryopreservation_remarks || "");
-        setHivTest(currentLead.technical_processing.hiv_test || "");
+        setHivTest(normalizeHivTest(currentLead.technical_processing.hiv_test));
         setHbsagTest(currentLead.technical_processing.hbsag_test || "");
         setHcvTest(currentLead.technical_processing.hcv_test || "");
         setVdrlTest(currentLead.technical_processing.vdrl_test || "");
         setCmvIgMTest(currentLead.technical_processing.cmv_igm_test || "");
         setHtlvTest(currentLead.technical_processing.htlv_test || "");
         setInterpretationRemarks(currentLead.technical_processing.interpretation_remarks || "");
-        setMalariaTest(currentLead.technical_processing.malaria_test || "");
+        setMalariaTest(normalizeMalariaTest(currentLead.technical_processing.malaria_test));
         setPreSterilityTest(currentLead.technical_processing.pre_sterility_test || "");
         setPostSterilityTest(currentLead.technical_processing.post_sterility_test || "");
         setTotalCellCount(currentLead.technical_processing.total_cell_count || "");
@@ -920,12 +934,13 @@ const getHospitalLocationFromLead = (lead: any): string => {
   const [clientStatusRemarks, setClientStatusRemarks] = useState((currentLead as any)?.client_status_remarks || "");
   const [showRejectRemarks, setShowRejectRemarks] = useState(false);
 
-  // Product Storage Plan is derived from payment package and is not editable.
-  // sapphire/diamond => Life Time, else => today + 21 years (YYYY-MM-DD)
-  const computeStoragePlan = (pkg?: string | null) => {
+  // Product Storage Plan is derived from payment package and delivery date, and is not editable.
+  // sapphire/diamond => Life Time, else => delivery date (fallback today) + 21 years (YYYY-MM-DD)
+  const computeStoragePlan = (pkg?: string | null, deliveryDateInput?: Date | string | null) => {
     const p = (pkg || "").toLowerCase();
     if (p === "sapphire" || p === "diamond") return "Life Time";
-    const d = new Date();
+    const parsedDelivery = deliveryDateInput ? new Date(deliveryDateInput) : null;
+    const d = parsedDelivery && !Number.isNaN(parsedDelivery.getTime()) ? new Date(parsedDelivery) : new Date();
     d.setFullYear(d.getFullYear() + 21);
     return format(d, "yyyy-MM-dd");
   };
@@ -934,18 +949,6 @@ const getHospitalLocationFromLead = (lead: any): string => {
     if (!date) return undefined;
     return format(date, "yyyy-MM-dd");
   };
-
-  useEffect(() => {
-    // Prefer currently selected packageType, fallback to lead payment_package
-    const pkg = (packageType || (currentLead as any)?.payment_package || "") as string;
-    if (!pkg) return;
-    const plan = computeStoragePlan(pkg);
-    setStoragePlan(plan);
-    // Keep cryopreservation expiry derived from the same package rule (non-editable)
-    setCryopreservationExpiry(plan);
-    clearError("storagePlan");
-    clearError("cryopreservationExpiry");
-  }, [packageType, currentLead]);
 
   // Selected package amount from executive packages
   const selectedPackageAmount = useMemo(() => {
@@ -1262,14 +1265,14 @@ const getHospitalLocationFromLead = (lead: any): string => {
   const [cryopreservationRemarks, setCryopreservationRemarks] = useState(currentLead?.technical_processing?.cryopreservation_remarks || "");
   
   // Screening Tests - Initialize from lead data
-  const [hivTest, setHivTest] = useState(currentLead?.technical_processing?.hiv_test || "");
+  const [hivTest, setHivTest] = useState(normalizeHivTest(currentLead?.technical_processing?.hiv_test));
   const [hbsagTest, setHbsagTest] = useState(currentLead?.technical_processing?.hbsag_test || "");
   const [hcvTest, setHcvTest] = useState(currentLead?.technical_processing?.hcv_test || "");
   const [vdrlTest, setVdrlTest] = useState(currentLead?.technical_processing?.vdrl_test || "");
   const [cmvIgMTest, setCmvIgMTest] = useState(currentLead?.technical_processing?.cmv_igm_test || "");
   const [htlvTest, setHtlvTest] = useState(currentLead?.technical_processing?.htlv_test || "");
   const [interpretationRemarks, setInterpretationRemarks] = useState(currentLead?.technical_processing?.interpretation_remarks || "");
-  const [malariaTest, setMalariaTest] = useState(currentLead?.technical_processing?.malaria_test || "");
+  const [malariaTest, setMalariaTest] = useState(normalizeMalariaTest(currentLead?.technical_processing?.malaria_test));
   const [preSterilityTest, setPreSterilityTest] = useState(currentLead?.technical_processing?.pre_sterility_test || "");
   const [postSterilityTest, setPostSterilityTest] = useState(currentLead?.technical_processing?.post_sterility_test || "");
   const [totalCellCount, setTotalCellCount] = useState(currentLead?.technical_processing?.total_cell_count || "");
@@ -1282,6 +1285,24 @@ const getHospitalLocationFromLead = (lead: any): string => {
   const [storageQuadrantNo, setStorageQuadrantNo] = useState(currentLead?.technical_processing?.storage_quadrant_no || "");
   const [storageFrameNo, setStorageFrameNo] = useState(currentLead?.technical_processing?.storage_frame_no || "");
   const [storageSlotNo, setStorageSlotNo] = useState(currentLead?.technical_processing?.storage_slot_no || "");
+
+  useEffect(() => {
+    // Prefer currently selected packageType, fallback to lead payment_package
+    const pkg = (packageType || (currentLead as any)?.payment_package || "") as string;
+    if (!pkg) return;
+    const deliveryDateSource =
+      dateOfDelivery ||
+      (currentLead as any)?.sample_collection?.date_of_delivery ||
+      (currentLead as any)?.paramedic_details?.delivery_date ||
+      (currentLead as any)?.delivery_due_date ||
+      null;
+    const plan = computeStoragePlan(pkg, deliveryDateSource);
+    setStoragePlan(plan);
+    // Keep cryopreservation expiry derived from the same package + delivery date rule (non-editable)
+    setCryopreservationExpiry(plan);
+    clearError("storagePlan");
+    clearError("cryopreservationExpiry");
+  }, [packageType, currentLead, dateOfDelivery]);
 
   // Sample Reception fields - Initialize from lead data
   const [sampleReceivedDateTime, setSampleReceivedDateTime] = useState(currentLead?.technical_processing?.sample_received_date_time || "");

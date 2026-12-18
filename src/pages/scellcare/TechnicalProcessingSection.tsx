@@ -792,9 +792,9 @@ const TechnicalProcessingSection = () => {
                     >
                       <SelectTrigger
                         className={`h-9 ${errors.hivTest ? "border-red-500" : ""} ${
-                          hivTest === "reactive"
+                          hivTest === "positive"
                             ? "text-red-600 font-bold"
-                            : hivTest === "non-reactive"
+                            : hivTest === "negative"
                               ? "text-emerald-600 font-bold"
                               : ""
                         }`}
@@ -802,8 +802,8 @@ const TechnicalProcessingSection = () => {
                         <SelectValue placeholder="Select result" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="reactive">Reactive</SelectItem>
-                        <SelectItem value="non-reactive">Non-Reactive</SelectItem>
+                        <SelectItem value="positive">Positive</SelectItem>
+                        <SelectItem value="negative">Negative</SelectItem>
                       </SelectContent>
                     </Select>
                     {errors.hivTest && (
@@ -956,14 +956,14 @@ const TechnicalProcessingSection = () => {
                     >
                       <SelectTrigger
                         className={`h-9 ${errors.malariaTest ? "border-red-500" : ""} ${
-                          malariaTest === "positive" ? "text-red-600 font-bold" : malariaTest === "negative" ? "text-emerald-600 font-bold" : ""
+                          malariaTest === "reactive" ? "text-red-600 font-bold" : malariaTest === "non-reactive" ? "text-emerald-600 font-bold" : ""
                         }`}
                       >
                         <SelectValue placeholder="Select result" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="positive">Positive</SelectItem>
-                        <SelectItem value="negative">Negative</SelectItem>
+                        <SelectItem value="reactive">Reactive</SelectItem>
+                        <SelectItem value="non-reactive">Non-Reactive</SelectItem>
                       </SelectContent>
                     </Select>
                     {errors.malariaTest && (
