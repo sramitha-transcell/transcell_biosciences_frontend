@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect, useRef, useMemo, type R
 import { useDispatch, useSelector } from "react-redux";
 import { getScellcareLead, updateScellcareLead, listSalesExecutives, getSalesExecutive, generateScellcareLeadReport } from "@/redux/Action/action";
 import type { AppDispatch } from "@/redux/store";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { createRazorpayOrder, razorpayCallback, listUserServerSettings } from "@/redux/Action/action";
 import { format, startOfDay } from "date-fns";
@@ -95,6 +95,7 @@ export const useScellCareWorkflow = () => {
 export const ScellCareWorkflowProvider = ({ children }: { children: ReactNode }) => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const dispatch = useDispatch<AppDispatch>();
   
@@ -2909,7 +2910,7 @@ const getHospitalLocationFromLead = (lead: any): string => {
 
   const navigateToTab = (tab: WorkflowTabKey) => {
     if (!id) return;
-    navigate(`/scellcare/workflow/${id}/${tab}`);
+    navigate(`/scellcare/workflow/${id}/${tab}`, { state: location.state });
   };
 
   const showTelecallingTab = useMemo(() => {

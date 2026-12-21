@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Outlet, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Bell, Loader2 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -13,12 +13,30 @@ import type { RootState } from "@/redux/Reducer/root-reducer";
 import type { AppDispatch } from "@/redux/store";
 import { formatDistanceToNow } from "date-fns";
 
+export let lastScellCareSearch = "";
+export const setLastScellCareSearch = (search: string) => {
+  lastScellCareSearch = search;
+};
+
 export default function Layout() {
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { list: notifications, loading: notificationsLoading, unreadCount } = useSelector(
     (state: RootState) => state.notification,
   );
+
+  useEffect(() => {
+    if (!location.pathname.startsWith("/scellcare")) {
+      setLastScellCareSearch("");
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    return () => {
+      setLastScellCareSearch("");
+    };
+  }, []);
 
   useEffect(() => {
     dispatch(fetchNotificationHistory({ per_page: 20 }));

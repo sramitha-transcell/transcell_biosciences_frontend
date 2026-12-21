@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Search, Plus, Upload, Eye, Edit, X, Download, Loader2, Calendar as CalendarIcon } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { lastScellCareSearch, setLastScellCareSearch } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -90,62 +91,40 @@ const getStatusBadgeClasses = (status?: string) => {
   }
 };
 
-const SCELLCARE_FILTERS_STORAGE_KEY = "scellcare_list_filters";
-
-const readStoredFilters = (): {
-  searchQuery: string;
-  selectedStage: string;
-  selectedStatus: string;
-  currentPage: number;
-  perPage: number;
-  dateRange?: DateRange;
-} => {
-  try {
-    const raw = sessionStorage.getItem(SCELLCARE_FILTERS_STORAGE_KEY);
-    if (!raw) {
-      return {
-        searchQuery: "",
-        selectedStage: "all",
-        selectedStatus: "all",
-        currentPage: 1,
-        perPage: 10,
-      };
-    }
-    const parsed = JSON.parse(raw);
-    const restoredDateRange =
-      parsed.dateRange?.from || parsed.dateRange?.to
-        ? {
-            from: parsed.dateRange.from ? new Date(parsed.dateRange.from) : undefined,
-            to: parsed.dateRange.to ? new Date(parsed.dateRange.to) : undefined,
-          }
-        : undefined;
-    return {
-      searchQuery: typeof parsed.searchQuery === "string" ? parsed.searchQuery : "",
-      selectedStage: typeof parsed.selectedStage === "string" ? parsed.selectedStage : "all",
-      selectedStatus: typeof parsed.selectedStatus === "string" ? parsed.selectedStatus : "all",
-      currentPage: typeof parsed.currentPage === "number" && parsed.currentPage > 0 ? parsed.currentPage : 1,
-      perPage: typeof parsed.perPage === "number" && parsed.perPage > 0 ? parsed.perPage : 10,
-      dateRange: restoredDateRange,
-    };
-  } catch {
-    return {
-      searchQuery: "",
-      selectedStage: "all",
-      selectedStatus: "all",
-      currentPage: 1,
-      perPage: 10,
-    };
+const getInitialSearchParams = (urlParams: URLSearchParams): URLSearchParams => {
+  if (Array.from(urlParams.keys()).length > 0) {
+    return urlParams;
   }
+  if (lastScellCareSearch) {
+    return new URLSearchParams(lastScellCareSearch);
+  }
+  return urlParams;
 };
 
 export default function ScellCare() {
-  const initialFilters = useMemo(() => readStoredFilters(), []);
-  const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
-  const [selectedStage, setSelectedStage] = useState<string>(initialFilters.selectedStage);
-  const [selectedStatus, setSelectedStatus] = useState<string>(initialFilters.selectedStatus);
-  const [currentPage, setCurrentPage] = useState(initialFilters.currentPage);
-  const [perPage, setPerPage] = useState(initialFilters.perPage);
-  const [dateRange, setDateRange] = useState<DateRange | undefined>(initialFilters.dateRange);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const initialParams = useMemo(() => getInitialSearchParams(searchParams), []);
+  const [searchQuery, setSearchQuery] = useState(() => initialParams.get("search") || "");
+  const [selectedStage, setSelectedStage] = useState<string>(() => initialParams.get("stage") || "all");
+  const [selectedStatus, setSelectedStatus] = useState<string>(() => initialParams.get("status") || "all");
+  const [currentPage, setCurrentPage] = useState(() => {
+    const p = Number(initialParams.get("page"));
+    return Number.isFinite(p) && p > 0 ? p : 1;
+  });
+  const [perPage, setPerPage] = useState(() => {
+    const pp = Number(initialParams.get("per_page"));
+    return Number.isFinite(pp) && pp > 0 ? pp : 10;
+  });
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(() => {
+    const fromStr = initialParams.get("from_date");
+    const toStr = initialParams.get("to_date");
+    if (!fromStr && !toStr) return undefined;
+    const from = fromStr ? new Date(fromStr) : undefined;
+    const to = toStr ? new Date(toStr) : undefined;
+    if ((from && Number.isNaN(from.getTime())) || (to && Number.isNaN(to.getTime()))) return undefined;
+    return { from, to };
+  });
   const isFirstFilterRender = useRef(true);
   const [isFetching, setIsFetching] = useState(true);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
@@ -246,29 +225,20 @@ export default function ScellCare() {
     };
   }, [dispatch, searchQuery, selectedStage, selectedStatus, currentPage, perPage, dateRange]);
 
-  // Persist filters & pagination across navigation (e.g. viewing a lead and returning to list)
+  // Sync filters & pagination to URL query params and keep a ScellCare-scoped copy
   useEffect(() => {
-    try {
-      sessionStorage.setItem(
-        SCELLCARE_FILTERS_STORAGE_KEY,
-        JSON.stringify({
-          searchQuery,
-          selectedStage,
-          selectedStatus,
-          currentPage,
-          perPage,
-          dateRange: dateRange
-            ? {
-                from: dateRange.from ? dateRange.from.toISOString() : undefined,
-                to: dateRange.to ? dateRange.to.toISOString() : undefined,
-              }
-            : undefined,
-        })
-      );
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [searchQuery, selectedStage, selectedStatus, currentPage, perPage, dateRange]);
+    const next = new URLSearchParams();
+    if (searchQuery.trim()) next.set("search", searchQuery.trim());
+    if (selectedStage !== "all") next.set("stage", selectedStage);
+    if (selectedStatus !== "all") next.set("status", selectedStatus);
+    if (dateRange?.from) next.set("from_date", format(dateRange.from, "yyyy-MM-dd"));
+    if (dateRange?.to) next.set("to_date", format(dateRange.to, "yyyy-MM-dd"));
+    if (currentPage > 1) next.set("page", String(currentPage));
+    if (perPage !== 10) next.set("per_page", String(perPage));
+    setSearchParams(next, { replace: true });
+    const qs = next.toString();
+    setLastScellCareSearch(qs ? `?${qs}` : "");
+  }, [searchQuery, selectedStage, selectedStatus, currentPage, perPage, dateRange, setSearchParams]);
 
   // Reset to page 1 when search, stage, or status changes
   useEffect(() => {
@@ -440,11 +410,9 @@ export default function ScellCare() {
                   setSelectedStatus("all");
                   setDateRange(undefined);
                   setCurrentPage(1);
-                  try {
-                    sessionStorage.removeItem(SCELLCARE_FILTERS_STORAGE_KEY);
-                  } catch {
-                    // ignore storage errors
-                  }
+                  setPerPage(10);
+                  setSearchParams({}, { replace: true });
+                  setLastScellCareSearch("");
                 }}
               >
                 <X className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5" />
@@ -612,7 +580,10 @@ export default function ScellCare() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-center gap-2">
-                        <Link to={`/scellcare/workflow/${lead.id}${lead.status ? `?section=${encodeURIComponent(lead.status)}` : ''}`}>
+                        <Link
+                          to={`/scellcare/workflow/${lead.id}${lead.status ? `?section=${encodeURIComponent(lead.status)}` : ''}`}
+                          state={{ returnTo: `/scellcare${location.search}` }}
+                        >
                           <Button variant="ghost" size="sm">
                             <Eye className="h-4 w-4 mr-1" />
                             View
@@ -699,7 +670,11 @@ export default function ScellCare() {
                     </Badge>
                   </div>
                   <div className="flex gap-2 pt-2">
-                    <Link to={`/scellcare/workflow/${lead.id}${lead.status ? `?section=${encodeURIComponent(lead.status)}` : ''}`} className="flex-1">
+                    <Link
+                      to={`/scellcare/workflow/${lead.id}${lead.status ? `?section=${encodeURIComponent(lead.status)}` : ''}`}
+                      state={{ returnTo: `/scellcare${location.search}` }}
+                      className="flex-1"
+                    >
                       <Button variant="outline" size="sm" className="w-full">
                         <Eye className="h-4 w-4 mr-1" />
                         View

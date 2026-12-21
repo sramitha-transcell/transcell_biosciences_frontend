@@ -67,7 +67,7 @@ const ScellCareWorkflowShell = () => {
       const isTabVisibleForRole = visibleTabs.length === 0 || visibleTabs.some((t) => t.key === lastSegment);
       if (!isKnownTabRoute || sectionParam || !isTabVisibleForRole) {
         const target = resolveDefaultTab();
-        navigate(`/scellcare/workflow/${id}/${target}`, { replace: true });
+        navigate(`/scellcare/workflow/${id}/${target}`, { replace: true, state: location.state });
       }
     }
   }, [isLoadingLead, isCompletionSynced, currentLead, id, isKnownTabRoute, lastSegment, visibleTabs, searchParams, navigate, resolveDefaultTab]);
@@ -92,7 +92,7 @@ const ScellCareWorkflowShell = () => {
           <div className="text-red-500 text-6xl mb-4">⚠️</div>
           <h2 className="text-2xl font-bold text-foreground">Failed to Load Lead</h2>
           <p className="text-muted-foreground">{leadError}</p>
-          <Button onClick={() => navigate("/scellcare")} variant="outline">
+          <Button onClick={() => navigate((location.state as any)?.returnTo || "/scellcare")} variant="outline">
             Back to Lead List
           </Button>
         </div>
@@ -173,7 +173,7 @@ const ScellCareWorkflowShell = () => {
               )}
               <Button
                 variant="outline"
-                onClick={() => navigate("/scellcare")}
+                onClick={() => navigate((location.state as any)?.returnTo || "/scellcare")}
                 className="flex-1 sm:flex-none sm:w-full md:w-auto text-xs sm:text-sm"
                 size="sm"
               >
